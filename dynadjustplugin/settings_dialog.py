@@ -86,7 +86,8 @@ class SettingsDialog(QtWidgets.QDialog, SETTINGS_FORM_CLASS):
 
                 value_field.setToolTip(setting.value or "")
                 if path_type is not None:
-                    #value_field.setReadOnly(True)
+                    if isinstance(value_field, QtWidgets.QLineEdit):
+                        value_field.setReadOnly(True)
                     field_widget = QtWidgets.QWidget()
                     field_layout = QtWidgets.QHBoxLayout(field_widget)
                     field_layout.setContentsMargins(0, 0, 0, 0)
