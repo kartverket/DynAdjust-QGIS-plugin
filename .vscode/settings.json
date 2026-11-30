@@ -1,0 +1,69 @@
+{
+    "workbench.colorCustomizations": {
+        "titleBar.activeBackground": "#116823",
+        "editor.background": "#1c2c2a"
+    },
+
+    "python.pythonPath": "C:/OSGeo4W/bin/python-qgis.bat",
+
+    "terminal.integrated.env.windows": {
+        "PYTHONHOME": "C:\\OSGeo4W\\apps\\Python312",
+        "PYTHONPATH": "C:/OSGeo4W/python",
+        "PATH": "C:/OSGeo4W/bin;${env:PATH}",
+        "GDAL_DATA": "C:\\OSGeo4W\\share\\gdal",
+        "GDAL_DRIVER_PATH": "C:\\OSGeo4W\\bin\\gdalplugins",
+        "GDAL_FILENAME_IS_UTF8": "YES",
+        "GEOTIFF_CSV": "C:\\OSGeo4W\\share\\epsg_csv",
+        "O4W_QT_BINARIES": "C:/OSGeo4W/apps/Qt5/bin",
+        "O4W_QT_DOC": "C:/OSGeo4W/apps/Qt5/doc",
+        "O4W_QT_HEADERS": "C:/OSGeo4W/apps/Qt5/include",
+        "O4W_QT_LIBRARIES": "C:/OSGeo4W/apps/Qt5/lib",
+        "O4W_QT_PLUGINS": "C:/OSGeo4W/apps/Qt5/plugins",
+        "O4W_QT_PREFIX": "C:/OSGeo4W/apps/Qt5",
+        "O4W_QT_TRANSLATIONS": "C:/OSGeo4W/apps/Qt5/translations",
+        "QT_PLUGIN_PATH": "C:\\OSGeo4W\\apps\\qgis-ltr\\qtplugins;C:\\OSGeo4W\\apps\\qt5\\plugins",
+        "QGIS_PREFIX_PATH": "C:/OSGeo4W/apps/qgis-ltr",
+        "VSI_CACHE": "TRUE",
+        "VSI_CACHE_SIZE": "1000000"
+    },
+    "[python]": {
+        "diffEditor.ignoreTrimWhitespace": false,
+        "editor.defaultColorDecorators": "never",
+        "editor.formatOnType": true,
+        "editor.wordBasedSuggestions": "off"
+    },
+    "explorer.confirmDelete": false,
+    "explorer.confirmDragAndDrop": false,
+    "editor.formatOnPaste": true,
+    "git.enableSmartCommit": true,
+    "python.analysis.extraPaths": [
+        "C:/OSGeo4W/apps/Python312",
+        "c:/osgeo4w/apps/python312/lib/site-packages",
+        "C:/OSGeo4W/apps/qgis-ltr/python"
+    ],
+    "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.diagnosticMode": "workspace",
+    "python.analysis.include": [
+    // This is where the python development directory resides. 
+        "C:/Users/himsve/source/repos/DynAdjust-QGIS-plugin"
+    ],
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportOptionalMemberAccess": "none"
+    },
+    "python.languageServer": "Pylance",
+    "python.analysis.autoImportCompletions": true,
+    "python.analysis.indexing": true,
+    "python.analysis.packageIndexDepths": [
+        {
+            "name": "qgis",
+            "depth": 4,
+            "includeAllSymbols": true
+        },
+        {
+            "name": "PyQt6",
+            "depth": 4,
+            "includeAllSymbols": true
+        }
+    ],
+    "makefile.configureOnOpen": false
+}
