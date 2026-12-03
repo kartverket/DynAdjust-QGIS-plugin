@@ -117,7 +117,7 @@
       </rect>
      </property>
      <property name="text">
-      <string>Measure file:</string>
+      <string>Measurement file:</string>
      </property>
     </widget>
     <widget class="QLabel" name="labelRR">

@@ -39,3 +39,8 @@ def test_dialog_cancel(dialog):
     """Clicking Cancel closes the dialog with Rejected."""
     dialog.button_box.button(CANCEL_BUTTON).click()
     assert dialog.result() == REJECTED
+
+
+def test_station_and_measurement_file_labels(dialog):
+    assert dialog.labelStations.text() == "Station file:"
+    assert dialog.labelMeasure.text() == "Measurement file:"
