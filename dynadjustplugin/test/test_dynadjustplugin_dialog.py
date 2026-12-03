@@ -7,6 +7,7 @@ from qgis.PyQt import QtWidgets
 from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox
 
 # Imported under a neutral name for concise test references.
+from dynadjustplugin.models.enums import ReferenceFrameName
 from dynadjustplugin.dynadjustplugin_dialog import (
     dynadjustpluginDialog as PluginDialog,
 )
@@ -45,6 +46,18 @@ def test_dialog_cancel(dialog):
 def test_station_and_measurement_file_labels(dialog):
     assert dialog.labelStations.text() == "Station file:"
     assert dialog.labelMeasure.text() == "Measure file:"
+
+
+def test_reference_frame_combo_uses_enum_values(dialog):
+    actual_values = [
+        dialog.comboBoxRR.itemText(index)
+        for index in range(dialog.comboBoxRR.count())
+    ]
+    expected_values = [
+        reference_frame.value for reference_frame in ReferenceFrameName
+    ]
+
+    assert actual_values == expected_values
 
 
 @pytest.mark.parametrize(

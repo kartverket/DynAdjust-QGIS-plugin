@@ -28,6 +28,7 @@ from dynadjustplugin.controllers.dynadjust_plugin_controller import (
     DynAdjustPluginController,
     ProjectSettingsLoadError,
 )
+from dynadjustplugin.models.enums import ReferenceFrameName
 from dynadjustplugin.settings_dialog import SettingsDialog
 
 FORM_CLASS, _ = uic.loadUiType(
@@ -45,6 +46,9 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         # http://qt-project.org/doc/qt-4.8/designer-using-a-ui-file.html
         # #widgets-and-dialogs-with-auto-connect
         self.setupUi(self)
+        self.comboBoxRR.addItems(
+            [reference_frame.value for reference_frame in ReferenceFrameName]
+        )
         self.controller = (
             controller
             if controller is not None
@@ -54,27 +58,9 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         dialog_layout.setContentsMargins(0, 0, 0, 0)
         dialog_layout.addWidget(self.widget)
 
-        widget_layout = QtWidgets.QVBoxLayout(self.widget)
-        widget_layout.setContentsMargins(20, 10, 17, 10)
-        widget_layout.setSpacing(12)
-
-        settings_row = QtWidgets.QHBoxLayout()
-        settings_row.addStretch(1)
-        settings_row.addWidget(self.settingsButton)
-        widget_layout.addLayout(settings_row)
-
-        file_row = QtWidgets.QHBoxLayout()
-        file_row.setContentsMargins(0, 0, 0, 0)
-        file_row.setSpacing(0)
         self.labelDnaProject.setFixedWidth(141)
         self.textEditDnaFile.setFixedHeight(31)
         self.toolButtonProject.setFixedSize(41, 31)
-       
-        button_row = QtWidgets.QHBoxLayout()
-        button_row.addStretch(1)
-        button_row.addWidget(self.AddLayer)
-        button_row.addWidget(self.button_box)
-        widget_layout.addLayout(button_row)
 
         self.toolButtonStation.clicked.connect(self.select_station_file)
         self.toolButtonMeasure.clicked.connect(self.select_measurement_file)
