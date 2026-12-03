@@ -49,6 +49,7 @@ def test_station_and_measurement_file_labels(dialog):
 
 def test_large_dragon_image_is_loaded(dialog):
     assert not dialog.dragonImage.pixmap().isNull()
+    assert dialog.dragonImage.parent() is dialog.widget
     assert dialog.dragonImage.width() >= 600
     assert dialog.dragonImage.height() >= 250
 
