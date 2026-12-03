@@ -77,6 +77,8 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         widget_layout.addLayout(button_row)
 
         self.toolButtonStation.clicked.connect(self.select_station_file)
+        self.toolButtonMeasure.clicked.connect(self.select_measurement_file)
+        self.toolButtonGeoid.clicked.connect(self.select_geoid_file)
         self.toolButtonProject.clicked.connect(self.select_dna_project_file)
         self.AddLayer.clicked.connect(self.add_layer)
         self.active_project_xml = None
@@ -177,6 +179,26 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
         if file_path:
             self.textEditStationFile.setPlainText(file_path)
+
+    def select_measurement_file(self):
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            self.tr("Select measure file"),
+            "",
+            self.tr("Measure files (*.msr)"),
+        )
+        if file_path:
+            self.textEditMeasureFile.setPlainText(file_path)
+
+    def select_geoid_file(self):
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            self.tr("Select geoid file"),
+            "",
+            self.tr("Geoid files (*.gsb)"),
+        )
+        if file_path:
+            self.textEditGeoidFile.setPlainText(file_path)
 
     def _show_service_error(self, title, message):
         QtWidgets.QMessageBox.critical(self, self.tr(title), message)

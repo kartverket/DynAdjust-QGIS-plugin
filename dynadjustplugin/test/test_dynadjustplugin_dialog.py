@@ -47,8 +47,32 @@ def test_station_and_measurement_file_labels(dialog):
     assert dialog.labelMeasure.text() == "Measure file:"
 
 
-def test_station_button_selects_stn_file(monkeypatch, dialog):
-    selected_file = "C:/data/stations.stn"
+@pytest.mark.parametrize(
+    ("button_name", "field_name", "selected_file", "expected_filter"),
+    [
+        (
+            "toolButtonStation",
+            "textEditStationFile",
+            "C:/data/stations.stn",
+            "Station files (*.stn)",
+        ),
+        (
+            "toolButtonMeasure",
+            "textEditMeasureFile",
+            "C:/data/measurements.msr",
+            "Measure files (*.msr)",
+        ),
+        (
+            "toolButtonGeoid",
+            "textEditGeoidFile",
+            "C:/data/model.gsb",
+            "Geoid files (*.gsb)",
+        ),
+    ],
+)
+def test_file_buttons_select_matching_files(
+    monkeypatch, dialog, button_name, field_name, selected_file, expected_filter
+):
     dialog_arguments = []
 
     def get_open_file_name(*args):
@@ -61,7 +85,7 @@ def test_station_button_selects_stn_file(monkeypatch, dialog):
         get_open_file_name,
     )
 
-    dialog.toolButtonStation.click()
+    getattr(dialog, button_name).click()
 
-    assert dialog.textEditStationFile.toPlainText() == selected_file
-    assert dialog_arguments[0][3] == "Station files (*.stn)"
+    assert getattr(dialog, field_name).toPlainText() == selected_file
+    assert dialog_arguments[0][3] == expected_filter
