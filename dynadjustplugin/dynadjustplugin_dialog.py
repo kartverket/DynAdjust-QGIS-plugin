@@ -23,6 +23,7 @@ import os
 from xml.etree.ElementTree import ParseError
 
 from qgis.PyQt import QtWidgets, uic
+from qgis.PyQt.QtGui import QPixmap
 
 from dynadjustplugin.controllers.dynadjust_plugin_controller import (
     DynAdjustPluginController,
@@ -45,6 +46,19 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         # http://qt-project.org/doc/qt-4.8/designer-using-a-ui-file.html
         # #widgets-and-dialogs-with-auto-connect
         self.setupUi(self)
+        dragon_path = os.path.join(
+            os.path.dirname(__file__),
+            "resources",
+            "kartverket_dragon.png",
+        )
+        dragon_pixmap = QPixmap(dragon_path)
+        if dragon_pixmap.isNull():
+            raise RuntimeError(
+                "Unable to load the Kartverket-inspired dragon image: {}".format(
+                    dragon_path
+                )
+            )
+        self.dragonImage.setPixmap(dragon_pixmap)
         self.controller = (
             controller
             if controller is not None
@@ -70,6 +84,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self.textEditDnaFile.setFixedHeight(31)
         self.toolButtonProject.setFixedSize(41, 31)
        
+        widget_layout.addStretch(1)
         button_row = QtWidgets.QHBoxLayout()
         button_row.addStretch(1)
         button_row.addWidget(self.AddLayer)

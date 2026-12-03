@@ -47,6 +47,12 @@ def test_station_and_measurement_file_labels(dialog):
     assert dialog.labelMeasure.text() == "Measure file:"
 
 
+def test_large_dragon_image_is_loaded(dialog):
+    assert not dialog.dragonImage.pixmap().isNull()
+    assert dialog.dragonImage.width() >= 600
+    assert dialog.dragonImage.height() >= 250
+
+
 @pytest.mark.parametrize(
     ("button_name", "field_name", "selected_file", "expected_filter"),
     [
