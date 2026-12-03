@@ -73,9 +73,17 @@ def run_dynadjust_import(
         "-r",
         reference_frame.strip(),
     ]
+    environment = os.environ.copy()
+    executable_directory = str(Path(executable).resolve().parent)
+    environment["PATH"] = os.pathsep.join(
+        path
+        for path in (executable_directory, environment.get("PATH", ""))
+        if path
+    )
     result = subprocess.run(
         arguments,
         cwd=str(output_directory),
+        env=environment,
         capture_output=True,
         text=True,
         check=False,
@@ -86,9 +94,16 @@ def run_dynadjust_import(
             for output in (result.stdout, result.stderr)
             if output and output.strip()
         )
-        message = "DynAdjust import failed with exit code {}.".format(
-            result.returncode
-        )
+        windows_status_code = result.returncode & 0xFFFFFFFF
+        if os.name == "nt" and windows_status_code == 0xC0000135:
+            message = (
+                "DynAdjust import could not start because Windows could not "
+                "find a required DLL (0xC0000135)."
+            )
+        else:
+            message = "DynAdjust import failed with exit code {}.".format(
+                result.returncode
+            )
         if details:
             message += "\n" + details
         raise RuntimeError(message)

@@ -1,3 +1,4 @@
+import os
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -424,6 +425,9 @@ def test_run_dynadjust_import_exports_xml_for_layer_loading(
             "ETRS89-NOR",
         ]
         assert kwargs["cwd"] == str(output_directory)
+        assert str(executable_directory) in kwargs["env"]["PATH"].split(
+            os.pathsep
+        )
         (output_directory / "etrs89.xml").write_text(
             exported_xml,
             encoding="utf-8",
