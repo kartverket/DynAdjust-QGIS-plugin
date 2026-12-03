@@ -1,9 +1,12 @@
 # coding=utf-8
 """Dialog tests for dynadjust-pluginDialog."""
 
+from pathlib import Path
+
 import pytest
 from qgis.core import Qgis
 from qgis.PyQt import QtWidgets
+from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox
 
 # Imported under a neutral name for concise test references.
@@ -46,6 +49,16 @@ def test_dialog_cancel(dialog):
 def test_station_and_measurement_file_labels(dialog):
     assert dialog.labelStations.text() == "Station file:"
     assert dialog.labelMeasure.text() == "Measure file:"
+
+
+def test_dialog_window_icon_uses_kartverket_logo(dialog):
+    logo_path = Path(__file__).parent.parent / "resources" / "kartverket_logo.png"
+    expected_icon = QIcon(str(logo_path))
+
+    assert (
+        dialog.windowIcon().pixmap(32, 32).toImage()
+        == expected_icon.pixmap(32, 32).toImage()
+    )
 
 
 def test_reference_frame_combo_uses_enum_values(dialog):

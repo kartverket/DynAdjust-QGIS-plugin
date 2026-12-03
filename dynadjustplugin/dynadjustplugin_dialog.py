@@ -23,6 +23,7 @@ import os
 from xml.etree.ElementTree import ParseError
 
 from qgis.PyQt import QtWidgets, uic
+from qgis.PyQt.QtGui import QIcon
 
 from dynadjustplugin.controllers.dynadjust_plugin_controller import (
     DynAdjustPluginController,
@@ -46,6 +47,17 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         # http://qt-project.org/doc/qt-4.8/designer-using-a-ui-file.html
         # #widgets-and-dialogs-with-auto-connect
         self.setupUi(self)
+        icon_path = os.path.join(
+            os.path.dirname(__file__),
+            "resources",
+            "kartverket_logo.png",
+        )
+        window_icon = QIcon(icon_path)
+        if window_icon.isNull():
+            raise RuntimeError(
+                "Unable to load the Kartverket logo: {}".format(icon_path)
+            )
+        self.setWindowIcon(window_icon)
         self.comboBoxRR.addItems(
             [reference_frame.value for reference_frame in ReferenceFrameName]
         )
