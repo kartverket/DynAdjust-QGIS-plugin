@@ -43,4 +43,4 @@ def test_dialog_cancel(dialog):
 
 def test_station_and_measurement_file_labels(dialog):
     assert dialog.labelStations.text() == "Station file:"
-    assert dialog.labelMeasure.text() == "Measurement file:"
+    assert dialog.labelMeasure.text() == "Measure file:"

@@ -117,7 +117,7 @@
       </rect>
      </property>
      <property name="text">
-      <string>Measurement file:</string>
+      <string>Measure file:</string>
      </property>
     </widget>
     <widget class="QLabel" name="labelRR">
@@ -146,7 +146,7 @@
       <string>Geoid file:</string>
      </property>
     </widget>
-    <widget class="QTextEdit" name="textEditDnaFile_2">
+    <widget class="QTextEdit" name="textEditStationFile">
      <property name="geometry">
       <rect>
        <x>140</x>
@@ -172,7 +172,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <bool>true</bool>
      </property>
     </widget>
-    <widget class="QTextEdit" name="textEditDnaFile_3">
+    <widget class="QTextEdit" name="textEditMeasureFile">
      <property name="geometry">
       <rect>
        <x>140</x>
@@ -198,7 +198,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <bool>true</bool>
      </property>
     </widget>
-    <widget class="QTextEdit" name="textEditDnaFile_4">
+    <widget class="QTextEdit" name="textEdiRRFile">
      <property name="geometry">
       <rect>
        <x>140</x>
@@ -224,7 +224,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <bool>true</bool>
      </property>
     </widget>
-    <widget class="QTextEdit" name="textEditDnaFile_5">
+    <widget class="QTextEdit" name="textEditGeoidFile">
      <property name="geometry">
       <rect>
        <x>140</x>
@@ -250,7 +250,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <bool>true</bool>
      </property>
     </widget>
-    <widget class="QToolButton" name="toolButton_2">
+    <widget class="QToolButton" name="toolButtonStation">
      <property name="geometry">
       <rect>
        <x>660</x>
@@ -269,7 +269,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <enum>Qt::ArrowType::NoArrow</enum>
      </property>
     </widget>
-    <widget class="QToolButton" name="toolButton_3">
+    <widget class="QToolButton" name="toolButtonMeasure">
      <property name="geometry">
       <rect>
        <x>660</x>
@@ -288,7 +288,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <enum>Qt::ArrowType::NoArrow</enum>
      </property>
     </widget>
-    <widget class="QToolButton" name="toolButton_4">
+    <widget class="QToolButton" name="toolButtonRR">
      <property name="geometry">
       <rect>
        <x>660</x>
@@ -307,7 +307,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <enum>Qt::ArrowType::NoArrow</enum>
      </property>
     </widget>
-    <widget class="QToolButton" name="toolButton_5">
+    <widget class="QToolButton" name="toolButtonGeoid">
      <property name="geometry">
       <rect>
        <x>660</x>
@@ -378,7 +378,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <bool>true</bool>
      </property>
     </widget>
-    <widget class="QToolButton" name="toolButton">
+    <widget class="QToolButton" name="toolButtonProject">
      <property name="geometry">
       <rect>
        <x>660</x>

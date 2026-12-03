@@ -68,12 +68,12 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         file_row.setSpacing(0)
         self.label.setFixedWidth(141)
         self.textEditDnaFile.setFixedHeight(31)
-        self.toolButton.setFixedSize(41, 31)
+        self.toolButtonProject.setFixedSize(41, 31)
         file_row.addWidget(self.label)
         file_row.addSpacing(19)
         file_row.addWidget(self.textEditDnaFile, 1)
         file_row.addSpacing(9)
-        file_row.addWidget(self.toolButton)
+        file_row.addWidget(self.toolButtonProject)
         widget_layout.addLayout(file_row)
         widget_layout.addStretch(1)
         button_row = QtWidgets.QHBoxLayout()
@@ -82,7 +82,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         button_row.addWidget(self.button_box)
         widget_layout.addLayout(button_row)
 
-        self.toolButton.clicked.connect(self.select_dna_project_file)
+        self.toolButtonProject.clicked.connect(self.select_dna_project_file)
         self.AddLayer.clicked.connect(self.add_layer)
         self.active_project_xml = None
         self.settings_dialog = SettingsDialog(self, self.controller)
