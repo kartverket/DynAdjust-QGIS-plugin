@@ -339,7 +339,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <property name="title">
      <string>Import from DNA project file</string>
     </property>
-    <widget class="QLabel" name="label">
+    <widget class="QLabel" name="labelDnaProject">
      <property name="geometry">
       <rect>
        <x>20</x>
