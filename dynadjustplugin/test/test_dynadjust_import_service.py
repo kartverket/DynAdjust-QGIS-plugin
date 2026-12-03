@@ -1,0 +1,376 @@
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from time import monotonic, sleep
+
+from qgis.core import (
+    QgsCategorizedSymbolRenderer,
+    QgsCoordinateReferenceSystem,
+    QgsGeometry,
+    QgsPointXY,
+    QgsProject,
+)
+from qgis.PyQt.QtCore import QCoreApplication
+
+from dynadjustplugin.models.enums import MeasurementType
+from dynadjustplugin.services.dynadjust_import_service import add_stn_msr_layers
+
+
+def _wait_for_point(layer, feature_id, expected_point):
+    deadline = monotonic() + 3
+    while monotonic() < deadline:
+        QCoreApplication.processEvents()
+        feature = layer.getFeature(feature_id)
+        point = feature.geometry().asPoint()
+        if (point.x(), point.y()) == expected_point:
+            return feature
+        sleep(0.01)
+    raise AssertionError(
+        "Expected station geometry {}, got {}".format(
+            expected_point, (point.x(), point.y())
+        )
+    )
+
+
+def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_app):
+    measurement_file = tmp_path / "network.xml"
+    measurement_file.write_text(
+        """<DnaXmlFormat type="Combined File">
+          <DnaStation>
+            <Name>AAA</Name><Constraints>CCC</Constraints><Type>LLH</Type>
+            <StationCoord><Name>AAA-coordinate</Name><XAxis>10</XAxis><YAxis>20</YAxis><Height>100</Height><HemisphereZone>32N</HemisphereZone></StationCoord>
+            <Description>Alpha station</Description>
+          </DnaStation>
+          <DnaStation>
+            <Name>BBB</Name><Constraints>FFF</Constraints><Type>LLH</Type>
+            <StationCoord><Name>BBB-coordinate</Name><XAxis>30</XAxis><YAxis>40</YAxis><Height>200</Height></StationCoord>
+            <Description>Beta station</Description>
+          </DnaStation>
+  <DnaMeasurement>
+    <Type>G</Type><ReferenceFrame>ETRS89-NOR</ReferenceFrame>
+    <Epoch>18.02.2015</Epoch><First>AAA</First><Second>BBB</Second>
+    <GPSBaseline>
+      <X>1.1</X><Y>2.2</Y><Z>3.3</Z><MeasurementID>GPS-1</MeasurementID>
+      <SigmaXX>0.01</SigmaXX><SigmaXY>0.02</SigmaXY><SigmaXZ>0.03</SigmaXZ>
+      <SigmaYY>0.04</SigmaYY><SigmaYZ>0.05</SigmaYZ><SigmaZZ>0.06</SigmaZZ>
+      <GPSCovariance>
+        <m11>1</m11><m12>2</m12><m13>3</m13>
+        <m21>4</m21><m22>5</m22><m23>6</m23>
+        <m31>7</m31><m32>8</m32><m33>9</m33>
+      </GPSCovariance>
+    </GPSBaseline>
+  </DnaMeasurement>
+  <DnaMeasurement>
+    <Type>A</Type><First>AAA</First><Second>BBB</Second><Third>AAA</Third>
+  </DnaMeasurement>
+  <DnaMeasurement>
+    <Type>V</Type><First>AAA</First><Second>BBB</Second>
+  </DnaMeasurement>
+  <DnaMeasurement>
+    <Type>S</Type><First>AAA</First><Second>BBB</Second>
+  </DnaMeasurement>
+  <DnaMeasurement>
+    <Type>L</Type><First>AAA</First><Second>BBB</Second>
+  </DnaMeasurement>
+</DnaXmlFormat>""",
+        encoding="utf-8",
+    )
+    project_xml = tmp_path / "network.project.xml"
+    project_xml.write_text(
+        """<DnaProject source="network.dnaproj">
+  <Section name="Files">
+    <Setting name="stn-msr-file">network.xml</Setting>
+  </Section>
+</DnaProject>""",
+        encoding="utf-8",
+    )
+    project = QgsProject()
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
+
+    layers, skipped = add_stn_msr_layers(project_xml, project)
+
+    assert skipped == 0
+    assert len(layers) == 4
+    assert all(layer.isEditable() for layer in layers)
+    stations = next(layer for layer in layers if layer.name().startswith("Stations"))
+    assert stations.featureCount() == 2
+    assert stations.crs().authid() == "EPSG:4326"
+    constraints_widget = stations.editorWidgetSetup(
+        stations.fields().indexFromName("constraints")
+    )
+    assert constraints_widget.type() == "ValueMap"
+    assert constraints_widget.config()["map"] == {
+        "3D constrained": "CCC",
+        "3D free": "FFF",
+        "2D constrained, 1D free": "CCF",
+        "2D free, 1D constrained": "FFC",
+        "custom 2D constraints": "CFF",
+    }
+    coordinate_type_widget = stations.editorWidgetSetup(
+        stations.fields().indexFromName("type")
+    )
+    assert coordinate_type_widget.type() == "ValueMap"
+    assert coordinate_type_widget.config()["map"] == {
+        "Latitude Longitude Ellipsoid height": "LLh",
+        "Latitude Longitude Orthometric height": "LLH",
+        "Geocentric": "XYZ",
+        "Projection": "UTM",
+    }
+    renderer = stations.renderer()
+    assert isinstance(renderer, QgsCategorizedSymbolRenderer)
+    categories = {category.value(): category for category in renderer.categories()}
+    assert {value: category.label() for value, category in categories.items()} == {
+        "CCC": "3D constrained",
+        "CCF": "2D constrained, 1D free",
+        "FFC": "2D free, 1D constrained",
+        "FFF": "3D free",
+    }
+    assert categories["CCC"].symbol().symbolLayer(0).properties()["name"] == "triangle"
+    assert categories["CCF"].symbol().symbolLayer(0).properties()["name"] == "triangle"
+    assert categories["FFC"].symbol().symbolLayer(0).properties()["name"] == "square"
+    assert categories["FFF"].symbol().symbolLayer(0).properties()["name"] == "circle"
+    assert categories["CCC"].symbol().color().alpha() == 255
+    assert categories["CCF"].symbol().color().alpha() == 0
+    assert categories["FFC"].symbol().color().alpha() == 255
+    assert categories["FFF"].symbol().color().alpha() == 0
+    for category in categories.values():
+        color = category.symbol().color()
+        assert (color.red(), color.green(), color.blue()) == (139, 0, 0)
+        assert (
+            category.symbol()
+            .symbolLayer(0)
+            .properties()["outline_color"]
+            .startswith("139,0,0,255")
+        )
+    measurement_layers = [
+        layer for layer in layers if layer.name().startswith("Measurements")
+    ]
+    assert len(measurement_layers) == 3
+    avs_layer = next(
+        layer
+        for layer in measurement_layers
+        if {feature["type"] for feature in layer.getFeatures()} == {"A", "V", "S"}
+    )
+    gps_layer = next(
+        layer
+        for layer in measurement_layers
+        if {feature["type"] for feature in layer.getFeatures()} == {"G"}
+    )
+    lvl_layer = next(
+        layer
+        for layer in measurement_layers
+        if {feature["type"] for feature in layer.getFeatures()} == {"L"}
+    )
+    assert avs_layer.featureCount() == 3
+    assert gps_layer.featureCount() == 1
+    assert lvl_layer.featureCount() == 1
+    assert all(
+        measurement_type.description in avs_layer.name()
+        for measurement_type in (
+            MeasurementType.HORIZONTAL_ANGLES,
+            MeasurementType.ZENITH_DISTANCE,
+            MeasurementType.SLOPE_DISTANCE,
+        )
+    )
+    assert MeasurementType.GNSS_BASELINE.description in gps_layer.name()
+    assert MeasurementType.ORTHOMETRIC_HEIGHT_DIFFERENCE.description in lvl_layer.name()
+    assert {feature["type"] for feature in avs_layer.getFeatures()} == {"A", "V", "S"}
+    assert gps_layer.crs().authid() == "EPSG:4326"
+    type_widget = gps_layer.editorWidgetSetup(gps_layer.fields().indexFromName("type"))
+    assert type_widget.type() == "ValueMap"
+    type_options = type_widget.config()["map"]
+    assert len(type_options) == 20
+    assert type_options["Horizontal angles (uncorrelated)"] == "A"
+    assert type_options["Single GNSS baseline (ΔxΔyΔz)"] == "G"
+    assert type_options["Vertical angle"] == "Z"
+    for field_name in ("from_stn", "to_stn", "third"):
+        field_index = avs_layer.fields().indexFromName(field_name)
+        station_widget = avs_layer.editorWidgetSetup(field_index)
+        assert station_widget.type() == "ValueRelation"
+        assert station_widget.config()["Layer"] == stations.id()
+        assert station_widget.config()["Key"] == "name"
+        assert station_widget.config()["Value"] == "name"
+    gps_renderer = gps_layer.renderer()
+    assert isinstance(gps_renderer, QgsCategorizedSymbolRenderer)
+    measurement_categories = {
+        category.value(): category for category in gps_renderer.categories()
+    }
+    for category in measurement_categories.values():
+        line_properties = category.symbol().symbolLayer(0).properties()
+        assert line_properties["line_width"] == "0.2"
+        assert line_properties["line_width_unit"] == "MM"
+    sd_properties = measurement_categories["S"].symbol().symbolLayer(0).properties()
+    assert sd_properties["line_color"].startswith("0,0,255,255")
+    assert sd_properties["line_style"] == "solid"
+    s_symbol = measurement_categories["S"].symbol()
+    s_marker_line = s_symbol.symbolLayer(1)
+    assert s_marker_line.properties()["placements"] == "CentralPoint"
+    sd_marker = s_marker_line.subSymbol()
+    assert sd_marker.symbolLayer(0).properties()["name"] == "filled_arrowhead"
+    assert sd_marker.symbolLayer(0).properties()["size"] == "3"
+    assert sd_marker.symbolLayer(0).properties()["offset"] == "5,0"
+    assert sd_marker.symbolLayer(0).properties()["offset_unit"] == "MM"
+
+    hd_properties = measurement_categories["D"].symbol().symbolLayer(0).properties()
+    assert hd_properties["line_color"].startswith("0,0,255,255")
+    assert hd_properties["customdash"] == "2;1"
+    d_symbol = measurement_categories["D"].symbol()
+    d_marker_line = d_symbol.symbolLayer(1)
+    assert d_marker_line.properties()["placements"] == "CentralPoint"
+    d_arrow = d_marker_line.subSymbol().symbolLayer(0).properties()
+    assert d_arrow["name"] == "arrowhead"
+    assert d_arrow["size"] == "3"
+    assert d_arrow["offset"] == "5,0"
+    assert d_arrow["offset_unit"] == "MM"
+    v_symbol = measurement_categories["V"].symbol()
+    assert v_symbol.symbolLayer(1).properties()["placements"] == "CentralPoint"
+    assert v_symbol.symbolLayer(0).properties()["line_color"].startswith("0,0,255,255")
+    assert (
+        v_symbol.symbolLayer(1).subSymbol().symbolLayer(0).properties()["name"]
+        == "right_half_triangle"
+    )
+    v_marker_properties = (
+        v_symbol.symbolLayer(1).subSymbol().symbolLayer(0).properties()
+    )
+    assert v_marker_properties["offset"] == "2.5,0"
+    assert v_marker_properties["offset_unit"] == "MM"
+    assert v_marker_properties["size"] == "2.5"
+    assert (
+        measurement_categories["A"]
+        .symbol()
+        .symbolLayer(0)
+        .properties()["line_color"]
+        .startswith("0,0,255,255")
+    )
+    a_symbol = measurement_categories["A"].symbol()
+    assert a_symbol.symbolLayerCount() == 2
+    a_marker_line = a_symbol.symbolLayer(1)
+    assert a_marker_line.properties()["placements"] == "CentralPoint"
+    a_arrow = a_marker_line.subSymbol().symbolLayer(0).properties()
+    assert a_arrow["name"] == "arrowhead"
+    assert a_arrow["size"] == "3"
+    assert a_arrow["color"].startswith("0,0,255,255")
+    assert a_arrow["offset"] == "5,0"
+    assert a_arrow["offset_unit"] == "MM"
+    gps_properties = measurement_categories["G"].symbol().symbolLayer(0).properties()
+    assert gps_properties["line_color"].startswith("255,0,0,255")
+    assert gps_properties["line_style"] == "dash"
+    g_marker_line = measurement_categories["G"].symbol().symbolLayer(1)
+    assert g_marker_line.properties()["placements"] == "CentralPoint"
+    g_marker_properties = g_marker_line.subSymbol().symbolLayer(0).properties()
+    assert g_marker_properties["size"] == "3"
+    assert g_marker_properties["offset"] == "-8,0"
+    assert g_marker_properties["offset_unit"] == "MM"
+    lvl_properties = measurement_categories["L"].symbol().symbolLayer(0).properties()
+    assert lvl_properties["line_color"].startswith("0,128,0,255")
+    assert lvl_properties["line_style"] == "solid"
+    lvl_symbol = measurement_categories["L"].symbol()
+    assert lvl_symbol.symbolLayerCount() == 3
+    lvl_line_offsets = [
+        lvl_symbol.symbolLayer(index).properties()["offset"] for index in range(2)
+    ]
+    assert lvl_line_offsets == ["-0.3", "0.3"]
+    lvl_marker_properties = (
+        lvl_symbol.symbolLayer(2).subSymbol().symbolLayer(0).properties()
+    )
+    assert lvl_symbol.symbolLayer(2).properties()["placements"] == "CentralPoint"
+    assert lvl_marker_properties["size"] == "3"
+    assert lvl_marker_properties["offset"] == "0,0"
+    gps_measurement = next(gps_layer.getFeatures())
+    assert gps_measurement["referenceframe"] == "ETRS89-NOR"
+    assert gps_measurement["epoch"] == "18.02.2015"
+    assert gps_measurement["gpsbaseline_x"] == "1.1"
+    assert gps_measurement["gpsbaseline_measurementid"] == "GPS-1"
+    assert gps_measurement["gpsbaseline_gpscovariance_m33"] == "9"
+    assert [field.name() for field in stations.fields()] == [
+        "name",
+        "constraints",
+        "type",
+        "coord_name",
+        "x_axis",
+        "y_axis",
+        "height",
+        "hemisphere_zone",
+        "description",
+    ]
+    station = next(stations.getFeatures())
+    assert station.geometry().asPoint().x() == 20
+    assert station.geometry().asPoint().y() == 10
+    assert [station[field] for field in stations.fields().names()] == [
+        "AAA",
+        "CCC",
+        "LLH",
+        "AAA-coordinate",
+        "10",
+        "20",
+        "100",
+        "32N",
+        "Alpha station",
+    ]
+    measurement = next(gps_layer.getFeatures())
+    assert measurement["from_stn"] == "AAA"
+    assert measurement["to_stn"] == "BBB"
+    assert project.mapLayers()
+
+    xml_changed_station = ET.parse(measurement_file)
+    xml_changed_station.find(".//DnaStation[Name='AAA']/StationCoord/XAxis").text = "11"
+    xml_changed_station.find(".//DnaStation[Name='AAA']/StationCoord/YAxis").text = "21"
+    xml_changed_station.write(
+        measurement_file,
+        encoding="utf-8",
+        xml_declaration=True,
+    )
+    xml_changed_feature = _wait_for_point(stations, station.id(), (21, 11))
+    assert xml_changed_feature["x_axis"] == "11"
+    assert xml_changed_feature["y_axis"] == "21"
+    xml_changed_line = next(gps_layer.getFeatures()).geometry().asPolyline()
+    assert (xml_changed_line[0].x(), xml_changed_line[0].y()) == (21, 11)
+
+    if not stations.isEditable():
+        assert stations.startEditing()
+    assert stations.changeGeometry(
+        station.id(),
+        QgsGeometry.fromPointXY(QgsPointXY(25, 15)),
+    )
+    assert stations.commitChanges()
+
+    updated_xml = ET.parse(measurement_file)
+    updated_station = next(
+        item
+        for item in updated_xml.findall(".//DnaStation")
+        if item.findtext("Name") == "AAA"
+    )
+    assert updated_station.findtext("StationCoord/XAxis") == "15.0"
+    assert updated_station.findtext("StationCoord/YAxis") == "25.0"
+    updated_feature = stations.getFeature(station.id())
+    assert updated_feature["x_axis"] == "15.0"
+    assert updated_feature["y_axis"] == "25.0"
+    updated_measurement = next(gps_layer.getFeatures())
+    updated_line = updated_measurement.geometry().asPolyline()
+    assert (updated_line[0].x(), updated_line[0].y()) == (25, 15)
+    assert (updated_line[1].x(), updated_line[1].y()) == (40, 30)
+
+    assert stations.startEditing()
+    x_axis_index = stations.fields().indexFromName("x_axis")
+    assert stations.changeAttributeValue(station.id(), x_axis_index, "16")
+    attribute_edited_station = stations.getFeature(station.id())
+    assert attribute_edited_station.geometry().asPoint().x() == 25
+    assert attribute_edited_station.geometry().asPoint().y() == 16
+    attribute_edited_line = next(gps_layer.getFeatures()).geometry().asPolyline()
+    assert (attribute_edited_line[0].x(), attribute_edited_line[0].y()) == (25, 16)
+    assert stations.commitChanges()
+
+    updated_xml = ET.parse(measurement_file)
+    updated_station = next(
+        item
+        for item in updated_xml.findall(".//DnaStation")
+        if item.findtext("Name") == "AAA"
+    )
+    updated_station.find("StationCoord/XAxis").text = "18"
+    updated_station.find("StationCoord/YAxis").text = "26"
+    updated_xml.write(measurement_file, encoding="utf-8", xml_declaration=True)
+
+    xml_edited_station = _wait_for_point(stations, station.id(), (26, 18))
+    assert xml_edited_station["x_axis"] == "18"
+    assert xml_edited_station["y_axis"] == "26"
+    xml_edited_line = next(gps_layer.getFeatures()).geometry().asPolyline()
+    assert (xml_edited_line[0].x(), xml_edited_line[0].y()) == (26, 18)

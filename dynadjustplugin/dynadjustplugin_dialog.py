@@ -20,16 +20,23 @@
 """
 
 import os
+from xml.etree.ElementTree import ParseError
 
-from qgis.PyQt import uic
-from qgis.PyQt import QtWidgets
+from qgis.PyQt import QtWidgets, uic
 
-FORM_CLASS, _ = uic.loadUiType(os.path.join(
-    os.path.dirname(__file__), 'dynadjustplugin_dialog_base.ui'))
+from dynadjustplugin.controllers.dynadjust_plugin_controller import (
+    DynAdjustPluginController,
+    ProjectSettingsLoadError,
+)
+from dynadjustplugin.settings_dialog import SettingsDialog
+
+FORM_CLASS, _ = uic.loadUiType(
+    os.path.join(os.path.dirname(__file__), "dynadjustplugin_dialog_base.ui")
+)
 
 
-class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):
-    def __init__(self, parent=None):
+class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
+    def __init__(self, parent=None, controller=None):
         """Constructor."""
         super(dynadjustpluginDialog, self).__init__(parent)
         # Set up the user interface from Designer.
@@ -38,3 +45,133 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):
         # http://qt-project.org/doc/qt-4.8/designer-using-a-ui-file.html
         # #widgets-and-dialogs-with-auto-connect
         self.setupUi(self)
+        self.controller = (
+            controller
+            if controller is not None
+            else DynAdjustPluginController(error_handler=self._show_service_error)
+        )
+        dialog_layout = QtWidgets.QVBoxLayout(self)
+        dialog_layout.setContentsMargins(0, 0, 0, 0)
+        dialog_layout.addWidget(self.widget)
+
+        widget_layout = QtWidgets.QVBoxLayout(self.widget)
+        widget_layout.setContentsMargins(20, 10, 17, 10)
+        widget_layout.setSpacing(12)
+
+        settings_row = QtWidgets.QHBoxLayout()
+        settings_row.addStretch(1)
+        settings_row.addWidget(self.settingsButton)
+        widget_layout.addLayout(settings_row)
+
+        file_row = QtWidgets.QHBoxLayout()
+        file_row.setContentsMargins(0, 0, 0, 0)
+        file_row.setSpacing(0)
+        self.label.setFixedWidth(141)
+        self.textEditDnaFile.setFixedHeight(31)
+        self.toolButton.setFixedSize(41, 31)
+        file_row.addWidget(self.label)
+        file_row.addSpacing(19)
+        file_row.addWidget(self.textEditDnaFile, 1)
+        file_row.addSpacing(9)
+        file_row.addWidget(self.toolButton)
+        widget_layout.addLayout(file_row)
+        widget_layout.addStretch(1)
+        button_row = QtWidgets.QHBoxLayout()
+        button_row.addStretch(1)
+        button_row.addWidget(self.AddLayer)
+        button_row.addWidget(self.button_box)
+        widget_layout.addLayout(button_row)
+
+        self.toolButton.clicked.connect(self.select_dna_project_file)
+        self.AddLayer.clicked.connect(self.add_layer)
+        self.active_project_xml = None
+        self.settings_dialog = SettingsDialog(self, self.controller)
+        self.settingsButton.clicked.connect(self.show_settings_dialog)
+
+    def add_layer(self):
+        if self.active_project_xml is None:
+            QtWidgets.QMessageBox.warning(
+                self,
+                self.tr("No project selected"),
+                self.tr("Select a DNA project file first."),
+            )
+            return
+
+        try:
+            layers, skipped_measurements = (
+                self.controller.add_station_measurement_layers(self.active_project_xml)
+            )
+        except (OSError, ParseError, ValueError, RuntimeError) as error:
+            QtWidgets.QMessageBox.critical(
+                self,
+                self.tr("Unable to load station and measurement data"),
+                str(error),
+            )
+            return
+
+        message = self.tr("Added {} QGIS layer(s):\n{}").format(
+            len(layers),
+            "\n".join(layer.name() for layer in layers),
+        )
+        if skipped_measurements:
+            message += self.tr(
+                "\nSkipped {} measurements with unknown stations."
+            ).format(skipped_measurements)
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("Station and measurement data loaded"),
+            message,
+        )
+
+    def show_settings_dialog(self):
+        if self.active_project_xml is None:
+            QtWidgets.QMessageBox.warning(
+                self,
+                self.tr("No project selected"),
+                self.tr("Select a DNA project file first."),
+            )
+            return
+
+        try:
+            self.settings_dialog.load_project_xml(self.active_project_xml)
+        except ProjectSettingsLoadError as error:
+            QtWidgets.QMessageBox.critical(
+                self,
+                self.tr("Unable to load project settings"),
+                str(error),
+            )
+            return
+
+        self.settings_dialog.show()
+        self.settings_dialog.raise_()
+        self.settings_dialog.activateWindow()
+
+    def select_dna_project_file(self):
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            self.tr("Select DNA project file"),
+            "",
+            self.tr("DNA project files (*.dnaproj)"),
+        )
+        if file_path:
+            self.textEditDnaFile.setPlainText(file_path)
+            self.active_project_xml = None
+            try:
+                output_path = self.controller.convert_project_file(file_path)
+            except (OSError, ValueError) as error:
+                QtWidgets.QMessageBox.critical(
+                    self,
+                    self.tr("Project conversion failed"),
+                    str(error),
+                )
+                return
+
+            self.active_project_xml = output_path
+            QtWidgets.QMessageBox.information(
+                self,
+                self.tr("Project converted"),
+                self.tr("XML file created at:\n{}").format(output_path),
+            )
+
+    def _show_service_error(self, title, message):
+        QtWidgets.QMessageBox.critical(self, self.tr(title), message)

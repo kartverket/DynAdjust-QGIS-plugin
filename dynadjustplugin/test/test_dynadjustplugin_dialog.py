@@ -3,12 +3,11 @@
 
 import pytest
 from qgis.core import Qgis
-from qgis.PyQt.QtWidgets import QDialogButtonBox, QDialog
+from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox
 
-# Imported under a neutral name: pytest would try to collect the class as a
-# test class if the plugin's class name starts with "Test"
+# Imported under a neutral name for concise test references.
 from dynadjustplugin.dynadjustplugin_dialog import (
-    dynadjust-pluginDialog as PluginDialog,
+    dynadjustpluginDialog as PluginDialog,
 )
 
 if Qgis.QGIS_VERSION_INT >= 40000:

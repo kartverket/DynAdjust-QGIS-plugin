@@ -1,5 +1,5 @@
 <RCC>
-    <qresource prefix="/plugins/dynadjustplugin" >
-        <file>icon.png</file>
+    <qresource prefix="/plugins/dynadjustplugin/resources">
+        <file alias="kartverket_logo.png">resources/kartverket_logo.png</file>
     </qresource>
 </RCC>
