@@ -73,6 +73,10 @@ def test_reference_frame_combo_uses_enum_values(dialog):
     assert actual_values == expected_values
 
 
+def test_reference_frame_combo_defaults_to_etrs89_nor(dialog):
+    assert dialog.comboBoxRR.currentText() == ReferenceFrameName.ETRS89_NOR.value
+
+
 @pytest.mark.parametrize(
     ("button_name", "field_name", "selected_file", "expected_filter"),
     [

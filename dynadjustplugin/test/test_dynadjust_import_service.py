@@ -391,20 +391,26 @@ def test_run_dynadjust_import_exports_xml_for_layer_loading(
     station_file.write_text("", encoding="utf-8")
     measurement_file.write_text("", encoding="utf-8")
     output_directory = tmp_path / "dynadjust_import" / "etrs89"
+    executable_directory = tmp_path / "dynadjust-bin"
+    executable_directory.mkdir()
+    executable = executable_directory / "import.exe"
+    executable.write_text("", encoding="utf-8")
     exported_xml = """<DnaXmlFormat type="Combined File">
       <DnaStation>
         <Name>AAA</Name><Constraints>CCC</Constraints><Type>LLH</Type>
         <StationCoord><Name>AAA-coordinate</Name><XAxis>10</XAxis><YAxis>20</YAxis><Height>100</Height></StationCoord>
       </DnaStation>
     </DnaXmlFormat>"""
+    monkeypatch.setenv("DYNADJUST_BIN", str(executable_directory))
+    monkeypatch.delenv("DYNADJUST_IMPORT_EXE", raising=False)
     monkeypatch.setattr(
         "dynadjustplugin.services.dynadjust_import_service.shutil.which",
-        lambda name: "import.exe",
+        lambda name: None,
     )
 
     def run_import(arguments, **kwargs):
         assert arguments == [
-            "import.exe",
+            str(executable),
             "--export-xml-files",
             "--single-xml-file",
             "--output-folder",

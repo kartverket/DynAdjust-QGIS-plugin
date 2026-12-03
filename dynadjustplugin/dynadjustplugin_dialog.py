@@ -61,6 +61,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self.comboBoxRR.addItems(
             [reference_frame.value for reference_frame in ReferenceFrameName]
         )
+        self.comboBoxRR.setCurrentText(ReferenceFrameName.ETRS89_NOR.value)
         self.controller = (
             controller
             if controller is not None

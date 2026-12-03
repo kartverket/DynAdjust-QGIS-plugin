@@ -47,7 +47,6 @@ def test_import_button_runs_dynadjust_and_add_layer_loads_export(
     dialog = dynadjustpluginDialog(controller=controller)
     dialog.textEditStationFile.setPlainText(station_file)
     dialog.textEditMeasureFile.setPlainText(measurement_file)
-    dialog.comboBoxRR.setCurrentText("ETRS89-NOR")
 
     try:
         dialog.pushButtonImport.click()

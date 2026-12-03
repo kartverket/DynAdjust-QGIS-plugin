@@ -53,14 +53,7 @@ def run_dynadjust_import(
     if not reference_frame.strip():
         raise ValueError("A reference frame must be selected.")
 
-    executable_name = "import.exe" if os.name == "nt" else "import"
-    executable = shutil.which(executable_name)
-    if executable is None:
-        raise FileNotFoundError(
-            "DynAdjust's {} executable was not found on PATH.".format(
-                executable_name
-            )
-        )
+    executable = _find_dynadjust_import_executable()
 
     network_name = station_path.stem
     output_directory = (
@@ -108,6 +101,41 @@ def run_dynadjust_import(
             )
         )
     return exported_xml
+
+
+def _find_dynadjust_import_executable() -> str:
+    executable_name = "import.exe" if os.name == "nt" else "import"
+    configured_executable = os.environ.get("DYNADJUST_IMPORT_EXE")
+    if configured_executable:
+        executable_path = Path(configured_executable).expanduser().resolve()
+        if not executable_path.is_file():
+            raise FileNotFoundError(
+                "DYNADJUST_IMPORT_EXE does not point to a file: {}".format(
+                    executable_path
+                )
+            )
+        return str(executable_path)
+
+    configured_directory = os.environ.get("DYNADJUST_BIN")
+    if configured_directory:
+        executable_path = (
+            Path(configured_directory).expanduser() / executable_name
+        ).resolve()
+        if not executable_path.is_file():
+            raise FileNotFoundError(
+                "DynAdjust's {} executable was not found in DYNADJUST_BIN: "
+                "{}".format(executable_name, executable_path.parent)
+            )
+        return str(executable_path)
+
+    executable = shutil.which(executable_name)
+    if executable is None:
+        raise FileNotFoundError(
+            "DynAdjust's {} executable was not found. Set DYNADJUST_IMPORT_EXE "
+            "to its full path, set DYNADJUST_BIN to its folder, or add the "
+            "folder to PATH and restart QGIS.".format(executable_name)
+        )
+    return executable
 
 
 def add_stn_msr_layers_from_xml(
