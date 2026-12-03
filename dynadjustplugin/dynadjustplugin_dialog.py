@@ -82,7 +82,6 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self.pushButtonImport.clicked.connect(self.run_station_measurement_import)
         self.AddLayer.clicked.connect(self.add_layer)
         self.active_project_xml = None
-        self.active_import_xml = None
         self.active_import_inputs = None
         self.settings_dialog = SettingsDialog(self, self.controller)
         self.settingsButton.clicked.connect(self.show_settings_dialog)
@@ -99,10 +98,10 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             return
 
         reference_frame = self.comboBoxRR.currentText()
-        self.active_import_xml = None
+        self.active_project_xml = None
         self.active_import_inputs = None
         try:
-            output_xml = self.controller.run_station_measurement_import(
+            output_project = self.controller.run_station_measurement_import(
                 station_file,
                 measurement_file,
                 reference_frame,
@@ -115,7 +114,19 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             )
             return
 
-        self.active_import_xml = output_xml
+        self.textEditDnaFile.setPlainText(str(output_project))
+        try:
+            self.active_project_xml = self.controller.convert_project_file(
+                output_project
+            )
+        except (OSError, ValueError) as error:
+            QtWidgets.QMessageBox.critical(
+                self,
+                self.tr("Project conversion failed"),
+                str(error),
+            )
+            return
+
         self.active_import_inputs = (
             station_file,
             measurement_file,
@@ -124,29 +135,20 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         QtWidgets.QMessageBox.information(
             self,
             self.tr("DynAdjust import completed"),
-            self.tr("DynaML XML created at:\n{}").format(output_xml),
+            self.tr("Project file created at:\n{}").format(output_project),
         )
 
     def add_layer(self):
         station_file = self.textEditStationFile.toPlainText().strip()
         measurement_file = self.textEditMeasureFile.toPlainText().strip()
-        if bool(station_file) != bool(measurement_file):
-            QtWidgets.QMessageBox.warning(
-                self,
-                self.tr("Incomplete input files"),
-                self.tr("Select both a station and a measurement file."),
-            )
-            return
-
-        if station_file and measurement_file:
-            imported_xml = self.active_import_xml
+        if self.active_import_inputs is not None:
             selected_inputs = (
                 station_file,
                 measurement_file,
                 self.comboBoxRR.currentText(),
             )
             if (
-                imported_xml is None
+                self.active_project_xml is None
                 or self.active_import_inputs != selected_inputs
             ):
                 QtWidgets.QMessageBox.warning(
@@ -157,13 +159,24 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
                     ),
                 )
                 return
-        else:
-            imported_xml = None
 
-        if (
-            not (station_file and measurement_file)
-            and self.active_project_xml is None
-        ):
+        elif self.active_project_xml is None:
+            if bool(station_file) != bool(measurement_file):
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    self.tr("Incomplete input files"),
+                    self.tr("Select both a station and a measurement file."),
+                )
+                return
+            if station_file and measurement_file:
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    self.tr("DynAdjust import required"),
+                    self.tr(
+                        "Click Import... to run DynAdjust before adding layers."
+                    ),
+                )
+                return
             QtWidgets.QMessageBox.warning(
                 self,
                 self.tr("No input selected"),
@@ -174,18 +187,11 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             return
 
         try:
-            if station_file and measurement_file:
-                layers, skipped_measurements = (
-                    self.controller.add_station_measurement_layers_from_xml(
-                        imported_xml
-                    )
+            layers, skipped_measurements = (
+                self.controller.add_station_measurement_layers(
+                    self.active_project_xml
                 )
-            else:
-                layers, skipped_measurements = (
-                    self.controller.add_station_measurement_layers(
-                        self.active_project_xml
-                    )
-                )
+            )
         except (OSError, ParseError, ValueError, RuntimeError) as error:
             QtWidgets.QMessageBox.critical(
                 self,
@@ -241,6 +247,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         if file_path:
             self.textEditDnaFile.setPlainText(file_path)
             self.active_project_xml = None
+            self.active_import_inputs = None
             try:
                 output_path = self.controller.convert_project_file(file_path)
             except (OSError, ValueError) as error:
@@ -267,6 +274,8 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
         if file_path:
             self.textEditStationFile.setPlainText(file_path)
+            self.active_project_xml = None
+            self.active_import_inputs = None
 
     def select_measurement_file(self):
         file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
@@ -277,6 +286,8 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
         if file_path:
             self.textEditMeasureFile.setPlainText(file_path)
+            self.active_project_xml = None
+            self.active_import_inputs = None
 
     def select_geoid_file(self):
         file_path, _ = QtWidgets.QFileDialog.getOpenFileName(

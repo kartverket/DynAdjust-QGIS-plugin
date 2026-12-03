@@ -108,14 +108,21 @@ def run_dynadjust_import(
             message += "\n" + details
         raise RuntimeError(message)
 
+    exported_project = output_directory / "{}.dnaproj".format(network_name)
+    if not exported_project.is_file():
+        raise FileNotFoundError(
+            "DynAdjust did not create the expected project file: {}".format(
+                exported_project
+            )
+        )
     exported_xml = output_directory / "{}.xml".format(network_name)
     if not exported_xml.is_file():
         raise FileNotFoundError(
-            "DynAdjust did not create the expected XML file: {}".format(
+            "DynAdjust did not create the expected DynaML XML file: {}".format(
                 exported_xml
             )
         )
-    return exported_xml
+    return exported_project
 
 
 def _find_dynadjust_import_executable() -> str:
@@ -169,22 +176,6 @@ def _find_dynadjust_import_executable() -> str:
         ).format(executable_name, bundled_directory)
         raise FileNotFoundError(message)
     return executable
-
-
-def add_stn_msr_layers_from_xml(
-    measurement_xml_file: str | Path,
-    project: QgsProject,
-    error_handler: ErrorHandler | None = None,
-) -> tuple[list[QgsVectorLayer], int]:
-    measurement_path, network = DynAdjustXmlService().load_measurement_network(
-        measurement_xml_file
-    )
-    return _add_network_layers(
-        measurement_path,
-        network,
-        project,
-        error_handler,
-    )
 
 
 def _add_network_layers(

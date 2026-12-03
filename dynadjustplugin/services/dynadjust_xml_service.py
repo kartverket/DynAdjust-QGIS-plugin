@@ -23,12 +23,26 @@ class DynAdjustXmlService:
         ]
         if not values or not values[0]:
             raise ValueError("The project XML has no stn-msr-file setting.")
-        if len(set(values)) > 1:
+        raw_input_files = all(
+            Path(value).suffix.lower() in {".stn", ".msr"} for value in values
+        )
+        if len(set(values)) > 1 and not raw_input_files:
             raise ValueError("The project XML has conflicting stn-msr-file settings.")
 
-        measurement_path = Path(values[0])
-        if not measurement_path.is_absolute():
-            measurement_path = project_path.parent / measurement_path
+        if raw_input_files:
+            source_file = root.get("source") or ""
+            if Path(source_file).suffix.lower() != ".dnaproj":
+                raise ValueError(
+                    "The project XML references raw station/measurement files "
+                    "but does not identify its source .dnaproj file."
+                )
+            measurement_path = project_path.parent / "{}.xml".format(
+                Path(source_file).stem
+            )
+        else:
+            measurement_path = Path(values[0])
+            if not measurement_path.is_absolute():
+                measurement_path = project_path.parent / measurement_path
         if not measurement_path.is_file():
             raise FileNotFoundError(
                 "Station and measurement XML file not found: {}".format(

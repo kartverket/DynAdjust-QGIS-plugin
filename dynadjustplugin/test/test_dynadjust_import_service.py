@@ -15,9 +15,11 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from dynadjustplugin.models.enums import MeasurementType
 from dynadjustplugin.services import dynadjust_import_service
+from dynadjustplugin.services.dnaproj_conversion_service import (
+    DnaProjectConversionService,
+)
 from dynadjustplugin.services.dynadjust_import_service import (
     add_stn_msr_layers,
-    add_stn_msr_layers_from_xml,
     run_dynadjust_import,
 )
 
@@ -383,7 +385,7 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert (xml_edited_line[0].x(), xml_edited_line[0].y()) == (26, 18)
 
 
-def test_run_dynadjust_import_exports_xml_for_layer_loading(
+def test_run_dynadjust_import_returns_project_used_to_load_export(
     tmp_path: Path,
     monkeypatch,
     qgis_app,
@@ -432,6 +434,16 @@ def test_run_dynadjust_import_exports_xml_for_layer_loading(
             exported_xml,
             encoding="utf-8",
         )
+        (output_directory / "etrs89.dnaproj").write_text(
+            "#general (35) VALUE\n"
+            "network-name etrs89\n"
+            "#import (35) VALUE\n"
+            "stn-msr-file etrs89.stn\n"
+            "stn-msr-file etrs89.msr\n"
+            "export-xml-files yes\n"
+            "single-xml-file yes\n",
+            encoding="utf-8",
+        )
         return subprocess.CompletedProcess(arguments, 0, "", "")
 
     monkeypatch.setattr(
@@ -441,14 +453,15 @@ def test_run_dynadjust_import_exports_xml_for_layer_loading(
     project = QgsProject()
     project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
 
-    output_xml = run_dynadjust_import(
+    output_project = run_dynadjust_import(
         station_file,
         measurement_file,
         "ETRS89-NOR",
     )
-    assert output_xml == output_directory / "etrs89.xml"
+    assert output_project == output_directory / "etrs89.dnaproj"
 
-    layers, skipped = add_stn_msr_layers_from_xml(output_xml, project)
+    project_xml = DnaProjectConversionService().convert(output_project)
+    layers, skipped = add_stn_msr_layers(project_xml, project)
 
     assert skipped == 0
     assert len(layers) == 1
