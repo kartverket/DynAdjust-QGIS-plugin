@@ -32,8 +32,8 @@ pip install -r dynadjustplugin\requirements.txt
 ## Running DynAdjust file imports
 
 The plugin's **Import...** button runs DynAdjust's `import.exe`. Configure its
-location for QGIS using either `DYNADJUST_IMPORT_EXE` with the full executable
-path or `DYNADJUST_BIN` with the containing folder. The plugin also checks
-`PATH`; restart QGIS after changing environment variables. The import exports
-a single DynaML XML file under `dynadjust_import\<network>` beside the selected
-station file so the plugin can load the generated layers.
+location using `DYNADJUST_IMPORT_EXE` (full executable path) or `DYNADJUST_BIN`
+(containing folder); otherwise the plugin searches its bundled `dynadjust`
+folder and then `PATH`. Restart QGIS after changing environment variables. The
+import exports a single DynaML XML file under `dynadjust_import\<network>`
+beside the selected station file so the plugin can load the generated layers.

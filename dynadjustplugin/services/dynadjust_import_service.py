@@ -128,13 +128,31 @@ def _find_dynadjust_import_executable() -> str:
             )
         return str(executable_path)
 
+    bundled_directory = Path(__file__).resolve().parents[1] / "dynadjust"
+    bundled_candidates = (
+        bundled_directory / executable_name,
+        bundled_directory / "bin" / executable_name,
+    )
+    for executable_path in bundled_candidates:
+        if executable_path.is_file():
+            return str(executable_path.resolve())
+
+    if bundled_directory.is_dir():
+        bundled_matches = sorted(
+            candidate
+            for candidate in bundled_directory.rglob(executable_name)
+            if candidate.is_file()
+        )
+        if bundled_matches:
+            return str(bundled_matches[0].resolve())
+
     executable = shutil.which(executable_name)
     if executable is None:
-        raise FileNotFoundError(
-            "DynAdjust's {} executable was not found. Set DYNADJUST_IMPORT_EXE "
-            "to its full path, set DYNADJUST_BIN to its folder, or add the "
-            "folder to PATH and restart QGIS.".format(executable_name)
-        )
+        message = (
+            "DynAdjust's {} executable was not found. Checked the bundled "
+            "folder {!s}, DYNADJUST_IMPORT_EXE, DYNADJUST_BIN, and PATH."
+        ).format(executable_name, bundled_directory)
+        raise FileNotFoundError(message)
     return executable
 
 

@@ -13,6 +13,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication
 
 from dynadjustplugin.models.enums import MeasurementType
+from dynadjustplugin.services import dynadjust_import_service
 from dynadjustplugin.services.dynadjust_import_service import (
     add_stn_msr_layers,
     add_stn_msr_layers_from_xml,
@@ -450,3 +451,27 @@ def test_run_dynadjust_import_exports_xml_for_layer_loading(
     assert layers[0].name() == "Stations (etrs89)"
     assert layers[0].featureCount() == 1
     assert layers[0].isEditable()
+
+
+def test_run_dynadjust_import_finds_executable_in_plugin_folder(
+    tmp_path: Path,
+    monkeypatch,
+):
+    plugin_directory = tmp_path / "plugin"
+    services_directory = plugin_directory / "services"
+    services_directory.mkdir(parents=True)
+    monkeypatch.setattr(
+        dynadjust_import_service,
+        "__file__",
+        str(services_directory / "dynadjust_import_service.py"),
+    )
+    monkeypatch.delenv("DYNADJUST_IMPORT_EXE", raising=False)
+    monkeypatch.delenv("DYNADJUST_BIN", raising=False)
+    monkeypatch.setattr(dynadjust_import_service.shutil, "which", lambda name: None)
+    executable = plugin_directory / "dynadjust" / "bin" / "import.exe"
+    executable.parent.mkdir(parents=True)
+    executable.write_text("", encoding="utf-8")
+
+    assert dynadjust_import_service._find_dynadjust_import_executable() == str(
+        executable.resolve()
+    )

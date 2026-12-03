@@ -72,10 +72,10 @@
    <widget class="QPushButton" name="AddLayer">
     <property name="geometry">
      <rect>
-      <x>460</x>
+      <x>470</x>
       <y>480</y>
       <width>81</width>
-      <height>26</height>
+      <height>21</height>
      </rect>
     </property>
     <property name="text">
