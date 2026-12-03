@@ -69,22 +69,14 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self.labelDnaProject.setFixedWidth(141)
         self.textEditDnaFile.setFixedHeight(31)
         self.toolButtonProject.setFixedSize(41, 31)
-        '''
-         file_row.addWidget(self.labelDnaProject)
-                file_row.addSpacing(19)
-                file_row.addWidget(self.textEditDnaFile, 1)
-                file_row.addSpacing(9)
-                file_row.addWidget(self.toolButtonProject)
-                widget_layout.addLayout(file_row)
-                widget_layout.addStretch(1)
-        '''
-               
+       
         button_row = QtWidgets.QHBoxLayout()
         button_row.addStretch(1)
         button_row.addWidget(self.AddLayer)
         button_row.addWidget(self.button_box)
         widget_layout.addLayout(button_row)
 
+        self.toolButtonStation.clicked.connect(self.select_station_file)
         self.toolButtonProject.clicked.connect(self.select_dna_project_file)
         self.AddLayer.clicked.connect(self.add_layer)
         self.active_project_xml = None
@@ -175,6 +167,16 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
                 self.tr("Project converted"),
                 self.tr("XML file created at:\n{}").format(output_path),
             )
+
+    def select_station_file(self):
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            self.tr("Select station file"),
+            "",
+            self.tr("Station files (*.stn)"),
+        )
+        if file_path:
+            self.textEditStationFile.setPlainText(file_path)
 
     def _show_service_error(self, title, message):
         QtWidgets.QMessageBox.critical(self, self.tr(title), message)

@@ -3,6 +3,7 @@
 
 import pytest
 from qgis.core import Qgis
+from qgis.PyQt import QtWidgets
 from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox
 
 # Imported under a neutral name for concise test references.
@@ -44,3 +45,23 @@ def test_dialog_cancel(dialog):
 def test_station_and_measurement_file_labels(dialog):
     assert dialog.labelStations.text() == "Station file:"
     assert dialog.labelMeasure.text() == "Measure file:"
+
+
+def test_station_button_selects_stn_file(monkeypatch, dialog):
+    selected_file = "C:/data/stations.stn"
+    dialog_arguments = []
+
+    def get_open_file_name(*args):
+        dialog_arguments.append(args)
+        return selected_file, ""
+
+    monkeypatch.setattr(
+        QtWidgets.QFileDialog,
+        "getOpenFileName",
+        get_open_file_name,
+    )
+
+    dialog.toolButtonStation.click()
+
+    assert dialog.textEditStationFile.toPlainText() == selected_file
+    assert dialog_arguments[0][3] == "Station files (*.stn)"
