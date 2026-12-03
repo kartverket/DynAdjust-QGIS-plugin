@@ -36,6 +36,12 @@ class DynAdjustXmlService:
                 )
             )
 
+        return self.load_measurement_network(measurement_path)
+
+    def load_measurement_network(
+        self, measurement_xml_file: str | Path
+    ) -> tuple[Path, NetworkData]:
+        measurement_path = Path(measurement_xml_file)
         tree = ET.parse(
             measurement_path,
             parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)),

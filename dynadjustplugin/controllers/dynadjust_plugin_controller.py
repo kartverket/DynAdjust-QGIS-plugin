@@ -9,7 +9,10 @@ from dynadjustplugin.models import DnaProject
 from dynadjustplugin.services.dnaproj_conversion_service import (
     DnaProjectConversionService,
 )
-from dynadjustplugin.services.dynadjust_import_service import add_stn_msr_layers
+from dynadjustplugin.services.dynadjust_import_service import (
+    add_stn_msr_layers,
+    add_stn_msr_layers_from_files,
+)
 from dynadjustplugin.services.project_settings_service import (
     InvalidProjectSettingsError,
     ProjectSettingsLoadError,
@@ -38,6 +41,20 @@ class DynAdjustPluginController:
     ) -> tuple[list[QgsVectorLayer], int]:
         return add_stn_msr_layers(
             project_xml_file,
+            self._project,
+            self._error_handler,
+        )
+
+    def add_station_measurement_layers_from_files(
+        self,
+        station_file: str | Path,
+        measurement_file: str | Path,
+        reference_frame: str,
+    ) -> tuple[list[QgsVectorLayer], int]:
+        return add_stn_msr_layers_from_files(
+            station_file,
+            measurement_file,
+            reference_frame,
             self._project,
             self._error_handler,
         )

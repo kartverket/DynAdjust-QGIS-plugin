@@ -1,3 +1,4 @@
+import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from time import monotonic, sleep
@@ -12,7 +13,10 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication
 
 from dynadjustplugin.models.enums import MeasurementType
-from dynadjustplugin.services.dynadjust_import_service import add_stn_msr_layers
+from dynadjustplugin.services.dynadjust_import_service import (
+    add_stn_msr_layers,
+    add_stn_msr_layers_from_files,
+)
 
 
 def _wait_for_point(layer, feature_id, expected_point):
@@ -374,3 +378,66 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert xml_edited_station["y_axis"] == "26"
     xml_edited_line = next(gps_layer.getFeatures()).geometry().asPolyline()
     assert (xml_edited_line[0].x(), xml_edited_line[0].y()) == (26, 18)
+
+
+def test_add_stn_msr_layers_from_files_runs_dynadjust_and_loads_export(
+    tmp_path: Path,
+    monkeypatch,
+    qgis_app,
+):
+    station_file = tmp_path / "etrs89.stn"
+    measurement_file = tmp_path / "etrs89.msr"
+    station_file.write_text("", encoding="utf-8")
+    measurement_file.write_text("", encoding="utf-8")
+    output_directory = tmp_path / "dynadjust_import" / "etrs89"
+    exported_xml = """<DnaXmlFormat type="Combined File">
+      <DnaStation>
+        <Name>AAA</Name><Constraints>CCC</Constraints><Type>LLH</Type>
+        <StationCoord><Name>AAA-coordinate</Name><XAxis>10</XAxis><YAxis>20</YAxis><Height>100</Height></StationCoord>
+      </DnaStation>
+    </DnaXmlFormat>"""
+    monkeypatch.setattr(
+        "dynadjustplugin.services.dynadjust_import_service.shutil.which",
+        lambda name: "import.exe",
+    )
+
+    def run_import(arguments, **kwargs):
+        assert arguments == [
+            "import.exe",
+            "--export-xml-files",
+            "--single-xml-file",
+            "--output-folder",
+            str(output_directory),
+            "-n",
+            "etrs89",
+            str(station_file.resolve()),
+            str(measurement_file.resolve()),
+            "-r",
+            "ETRS89-NOR",
+        ]
+        assert kwargs["cwd"] == str(output_directory)
+        (output_directory / "etrs89.xml").write_text(
+            exported_xml,
+            encoding="utf-8",
+        )
+        return subprocess.CompletedProcess(arguments, 0, "", "")
+
+    monkeypatch.setattr(
+        "dynadjustplugin.services.dynadjust_import_service.subprocess.run",
+        run_import,
+    )
+    project = QgsProject()
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
+
+    layers, skipped = add_stn_msr_layers_from_files(
+        station_file,
+        measurement_file,
+        "ETRS89-NOR",
+        project,
+    )
+
+    assert skipped == 0
+    assert len(layers) == 1
+    assert layers[0].name() == "Stations (etrs89)"
+    assert layers[0].featureCount() == 1
+    assert layers[0].isEditable()

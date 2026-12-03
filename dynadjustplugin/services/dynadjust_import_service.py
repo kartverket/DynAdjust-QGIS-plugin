@@ -1,9 +1,13 @@
 """Coordinate XML reading, QGIS layer creation, and edit synchronization."""
 
+import os
+import shutil
+import subprocess
 from pathlib import Path
 
 from qgis.core import QgsProject, QgsVectorLayer
 
+from dynadjustplugin.models.network import NetworkData
 from dynadjustplugin.qgis.measurement_layer import MeasurementLayerFactory
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
 from dynadjustplugin.qgis.station_xml_sync import (
@@ -21,6 +25,101 @@ def add_stn_msr_layers(
     measurement_path, network = DynAdjustXmlService().load_project_network(
         project_xml_file
     )
+    return _add_network_layers(
+        measurement_path,
+        network,
+        project,
+        error_handler,
+    )
+
+
+def add_stn_msr_layers_from_files(
+    station_file: str | Path,
+    measurement_file: str | Path,
+    reference_frame: str,
+    project: QgsProject,
+    error_handler: ErrorHandler | None = None,
+) -> tuple[list[QgsVectorLayer], int]:
+    station_path = Path(station_file).resolve()
+    measurement_path = Path(measurement_file).resolve()
+    if station_path.suffix.lower() != ".stn":
+        raise ValueError("The station input must be a .stn file.")
+    if measurement_path.suffix.lower() != ".msr":
+        raise ValueError("The measurement input must be a .msr file.")
+    if not station_path.is_file():
+        raise FileNotFoundError("Station file not found: {}".format(station_path))
+    if not measurement_path.is_file():
+        raise FileNotFoundError(
+            "Measurement file not found: {}".format(measurement_path)
+        )
+    if not reference_frame.strip():
+        raise ValueError("A reference frame must be selected.")
+
+    executable_name = "import.exe" if os.name == "nt" else "import"
+    executable = shutil.which(executable_name)
+    if executable is None:
+        raise FileNotFoundError(
+            "DynAdjust's {} executable was not found on PATH.".format(
+                executable_name
+            )
+        )
+
+    network_name = station_path.stem
+    output_directory = (
+        station_path.parent / "dynadjust_import" / network_name
+    ).resolve()
+    output_directory.mkdir(parents=True, exist_ok=True)
+    arguments = [
+        executable,
+        "--export-xml-files",
+        "--single-xml-file",
+        "--output-folder",
+        str(output_directory),
+        "-n",
+        network_name,
+        str(station_path),
+        str(measurement_path),
+        "-r",
+        reference_frame.strip(),
+    ]
+    result = subprocess.run(
+        arguments,
+        cwd=str(output_directory),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode:
+        details = "\n".join(
+            output.strip()
+            for output in (result.stdout, result.stderr)
+            if output and output.strip()
+        )
+        message = "DynAdjust import failed with exit code {}.".format(
+            result.returncode
+        )
+        if details:
+            message += "\n" + details
+        raise RuntimeError(message)
+
+    exported_xml = output_directory / "{}.xml".format(network_name)
+    measurement_path, network = DynAdjustXmlService().load_measurement_network(
+        exported_xml
+    )
+    return _add_network_layers(
+        measurement_path,
+        network,
+        project,
+        error_handler,
+    )
+
+
+def _add_network_layers(
+    measurement_path: Path,
+    network: NetworkData,
+    project: QgsProject,
+    error_handler: ErrorHandler | None,
+) -> tuple[list[QgsVectorLayer], int]:
     crs = project.crs()
     if not crs.isValid():
         raise ValueError("The current QGIS project has no valid CRS.")

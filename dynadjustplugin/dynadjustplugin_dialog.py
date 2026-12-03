@@ -84,18 +84,44 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self.settingsButton.clicked.connect(self.show_settings_dialog)
 
     def add_layer(self):
-        if self.active_project_xml is None:
+        station_file = self.textEditStationFile.toPlainText().strip()
+        measurement_file = self.textEditMeasureFile.toPlainText().strip()
+        if bool(station_file) != bool(measurement_file):
             QtWidgets.QMessageBox.warning(
                 self,
-                self.tr("No project selected"),
-                self.tr("Select a DNA project file first."),
+                self.tr("Incomplete input files"),
+                self.tr("Select both a station and a measurement file."),
+            )
+            return
+
+        if (
+            not (station_file and measurement_file)
+            and self.active_project_xml is None
+        ):
+            QtWidgets.QMessageBox.warning(
+                self,
+                self.tr("No input selected"),
+                self.tr(
+                    "Select station and measurement files or a DNA project file."
+                ),
             )
             return
 
         try:
-            layers, skipped_measurements = (
-                self.controller.add_station_measurement_layers(self.active_project_xml)
-            )
+            if station_file and measurement_file:
+                layers, skipped_measurements = (
+                    self.controller.add_station_measurement_layers_from_files(
+                        station_file,
+                        measurement_file,
+                        self.comboBoxRR.currentText(),
+                    )
+                )
+            else:
+                layers, skipped_measurements = (
+                    self.controller.add_station_measurement_layers(
+                        self.active_project_xml
+                    )
+                )
         except (OSError, ParseError, ValueError, RuntimeError) as error:
             QtWidgets.QMessageBox.critical(
                 self,
