@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>738</width>
-    <height>518</height>
+    <height>534</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -19,15 +19,24 @@
   <property name="modal">
    <bool>false</bool>
   </property>
-  <widget class="QWidget" name="widget" native="true">
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>10</y>
-     <width>741</width>
-     <height>521</height>
-    </rect>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing">
+    <number>0</number>
    </property>
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="topMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
+   <item>
+    <widget class="QWidget" name="widget" native="true">
    <property name="layoutDirection">
     <enum>Qt::LayoutDirection::LeftToRight</enum>
    </property>
@@ -75,7 +84,7 @@
       <x>470</x>
       <y>480</y>
       <width>81</width>
-      <height>21</height>
+      <height>32</height>
      </rect>
     </property>
     <property name="text">
@@ -284,9 +293,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <widget class="QComboBox" name="comboBoxRR">
      <property name="geometry">
       <rect>
-       <x>480</x>
+       <x>430</x>
        <y>140</y>
-       <width>171</width>
+       <width>221</width>
        <height>26</height>
       </rect>
      </property>
@@ -303,7 +312,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
      <property name="text">
       <string>Import...</string>
      </property>
-    </widget>
+      </widget>
    </widget>
    <widget class="QGroupBox" name="groupBoxProjectFile">
     <property name="geometry">
@@ -376,7 +385,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
      </property>
     </widget>
    </widget>
-  </widget>
+   </widget>
+  </item>
+ </layout>
  </widget>
  <resources/>
  <connections>
