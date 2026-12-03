@@ -33,13 +33,11 @@ def add_stn_msr_layers(
     )
 
 
-def add_stn_msr_layers_from_files(
+def run_dynadjust_import(
     station_file: str | Path,
     measurement_file: str | Path,
     reference_frame: str,
-    project: QgsProject,
-    error_handler: ErrorHandler | None = None,
-) -> tuple[list[QgsVectorLayer], int]:
+) -> Path:
     station_path = Path(station_file).resolve()
     measurement_path = Path(measurement_file).resolve()
     if station_path.suffix.lower() != ".stn":
@@ -103,8 +101,22 @@ def add_stn_msr_layers_from_files(
         raise RuntimeError(message)
 
     exported_xml = output_directory / "{}.xml".format(network_name)
+    if not exported_xml.is_file():
+        raise FileNotFoundError(
+            "DynAdjust did not create the expected XML file: {}".format(
+                exported_xml
+            )
+        )
+    return exported_xml
+
+
+def add_stn_msr_layers_from_xml(
+    measurement_xml_file: str | Path,
+    project: QgsProject,
+    error_handler: ErrorHandler | None = None,
+) -> tuple[list[QgsVectorLayer], int]:
     measurement_path, network = DynAdjustXmlService().load_measurement_network(
-        exported_xml
+        measurement_xml_file
     )
     return _add_network_layers(
         measurement_path,

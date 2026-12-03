@@ -11,7 +11,8 @@ from dynadjustplugin.services.dnaproj_conversion_service import (
 )
 from dynadjustplugin.services.dynadjust_import_service import (
     add_stn_msr_layers,
-    add_stn_msr_layers_from_files,
+    add_stn_msr_layers_from_xml,
+    run_dynadjust_import,
 )
 from dynadjustplugin.services.project_settings_service import (
     InvalidProjectSettingsError,
@@ -45,16 +46,24 @@ class DynAdjustPluginController:
             self._error_handler,
         )
 
-    def add_station_measurement_layers_from_files(
+    def run_station_measurement_import(
         self,
         station_file: str | Path,
         measurement_file: str | Path,
         reference_frame: str,
-    ) -> tuple[list[QgsVectorLayer], int]:
-        return add_stn_msr_layers_from_files(
+    ) -> Path:
+        return run_dynadjust_import(
             station_file,
             measurement_file,
             reference_frame,
+        )
+
+    def add_station_measurement_layers_from_xml(
+        self,
+        measurement_xml_file: str | Path,
+    ) -> tuple[list[QgsVectorLayer], int]:
+        return add_stn_msr_layers_from_xml(
+            measurement_xml_file,
             self._project,
             self._error_handler,
         )

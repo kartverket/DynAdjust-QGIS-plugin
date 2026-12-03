@@ -78,10 +78,53 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self.toolButtonMeasure.clicked.connect(self.select_measurement_file)
         self.toolButtonGeoid.clicked.connect(self.select_geoid_file)
         self.toolButtonProject.clicked.connect(self.select_dna_project_file)
+        self.pushButtonImport.clicked.connect(self.run_station_measurement_import)
         self.AddLayer.clicked.connect(self.add_layer)
         self.active_project_xml = None
+        self.active_import_xml = None
+        self.active_import_inputs = None
         self.settings_dialog = SettingsDialog(self, self.controller)
         self.settingsButton.clicked.connect(self.show_settings_dialog)
+
+    def run_station_measurement_import(self):
+        station_file = self.textEditStationFile.toPlainText().strip()
+        measurement_file = self.textEditMeasureFile.toPlainText().strip()
+        if not station_file or not measurement_file:
+            QtWidgets.QMessageBox.warning(
+                self,
+                self.tr("Incomplete input files"),
+                self.tr("Select both a station and a measurement file."),
+            )
+            return
+
+        reference_frame = self.comboBoxRR.currentText()
+        self.active_import_xml = None
+        self.active_import_inputs = None
+        try:
+            output_xml = self.controller.run_station_measurement_import(
+                station_file,
+                measurement_file,
+                reference_frame,
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            QtWidgets.QMessageBox.critical(
+                self,
+                self.tr("DynAdjust import failed"),
+                str(error),
+            )
+            return
+
+        self.active_import_xml = output_xml
+        self.active_import_inputs = (
+            station_file,
+            measurement_file,
+            reference_frame,
+        )
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("DynAdjust import completed"),
+            self.tr("DynaML XML created at:\n{}").format(output_xml),
+        )
 
     def add_layer(self):
         station_file = self.textEditStationFile.toPlainText().strip()
@@ -93,6 +136,28 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
                 self.tr("Select both a station and a measurement file."),
             )
             return
+
+        if station_file and measurement_file:
+            imported_xml = self.active_import_xml
+            selected_inputs = (
+                station_file,
+                measurement_file,
+                self.comboBoxRR.currentText(),
+            )
+            if (
+                imported_xml is None
+                or self.active_import_inputs != selected_inputs
+            ):
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    self.tr("DynAdjust import required"),
+                    self.tr(
+                        "Click Import... to run DynAdjust before adding layers."
+                    ),
+                )
+                return
+        else:
+            imported_xml = None
 
         if (
             not (station_file and measurement_file)
@@ -110,10 +175,8 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         try:
             if station_file and measurement_file:
                 layers, skipped_measurements = (
-                    self.controller.add_station_measurement_layers_from_files(
-                        station_file,
-                        measurement_file,
-                        self.comboBoxRR.currentText(),
+                    self.controller.add_station_measurement_layers_from_xml(
+                        imported_xml
                     )
                 )
             else:

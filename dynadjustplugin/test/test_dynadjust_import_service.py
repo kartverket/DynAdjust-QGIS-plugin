@@ -15,7 +15,8 @@ from qgis.PyQt.QtCore import QCoreApplication
 from dynadjustplugin.models.enums import MeasurementType
 from dynadjustplugin.services.dynadjust_import_service import (
     add_stn_msr_layers,
-    add_stn_msr_layers_from_files,
+    add_stn_msr_layers_from_xml,
+    run_dynadjust_import,
 )
 
 
@@ -380,7 +381,7 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert (xml_edited_line[0].x(), xml_edited_line[0].y()) == (26, 18)
 
 
-def test_add_stn_msr_layers_from_files_runs_dynadjust_and_loads_export(
+def test_run_dynadjust_import_exports_xml_for_layer_loading(
     tmp_path: Path,
     monkeypatch,
     qgis_app,
@@ -429,12 +430,14 @@ def test_add_stn_msr_layers_from_files_runs_dynadjust_and_loads_export(
     project = QgsProject()
     project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
 
-    layers, skipped = add_stn_msr_layers_from_files(
+    output_xml = run_dynadjust_import(
         station_file,
         measurement_file,
         "ETRS89-NOR",
-        project,
     )
+    assert output_xml == output_directory / "etrs89.xml"
+
+    layers, skipped = add_stn_msr_layers_from_xml(output_xml, project)
 
     assert skipped == 0
     assert len(layers) == 1

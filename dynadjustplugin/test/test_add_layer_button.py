@@ -27,16 +27,18 @@ def test_add_layer_button_imports_the_selected_project(monkeypatch, qgis_app):
     controller.add_station_measurement_layers.assert_called_once_with(project_xml)
 
 
-def test_add_layer_button_imports_selected_station_and_measurement_files(
+def test_import_button_runs_dynadjust_and_add_layer_loads_export(
     monkeypatch,
     qgis_app,
 ):
     station_file = "C:/data/etrs89.stn"
     measurement_file = "C:/data/etrs89.msr"
+    output_xml = "C:/data/dynadjust_import/etrs89/etrs89.xml"
     layer = Mock()
     layer.name.return_value = "Stations"
     controller = Mock()
-    controller.add_station_measurement_layers_from_files.return_value = ([layer], 0)
+    controller.run_station_measurement_import.return_value = output_xml
+    controller.add_station_measurement_layers_from_xml.return_value = ([layer], 0)
     monkeypatch.setattr(
         QtWidgets.QMessageBox,
         "information",
@@ -48,19 +50,24 @@ def test_add_layer_button_imports_selected_station_and_measurement_files(
     dialog.comboBoxRR.setCurrentText("ETRS89-NOR")
 
     try:
+        dialog.pushButtonImport.click()
+        controller.run_station_measurement_import.assert_called_once_with(
+            station_file,
+            measurement_file,
+            "ETRS89-NOR",
+        )
+        assert dialog.active_import_xml == output_xml
         dialog.AddLayer.click()
     finally:
         dialog.close()
 
-    controller.add_station_measurement_layers_from_files.assert_called_once_with(
-        station_file,
-        measurement_file,
-        "ETRS89-NOR",
+    controller.add_station_measurement_layers_from_xml.assert_called_once_with(
+        output_xml
     )
     controller.add_station_measurement_layers.assert_not_called()
 
 
-def test_add_layer_button_rejects_partial_file_input(monkeypatch, qgis_app):
+def test_import_button_rejects_partial_file_input(monkeypatch, qgis_app):
     controller = Mock()
     dialog = dynadjustpluginDialog(controller=controller)
     dialog.textEditStationFile.setPlainText("C:/data/etrs89.stn")
@@ -68,9 +75,9 @@ def test_add_layer_button_rejects_partial_file_input(monkeypatch, qgis_app):
     monkeypatch.setattr(QtWidgets.QMessageBox, "warning", warning)
 
     try:
-        dialog.AddLayer.click()
+        dialog.pushButtonImport.click()
     finally:
         dialog.close()
 
     warning.assert_called_once()
-    controller.add_station_measurement_layers_from_files.assert_not_called()
+    controller.run_station_measurement_import.assert_not_called()
