@@ -45,6 +45,23 @@ def test_convert_dnaproj_to_xml_preserves_settings_and_empty_values(tmp_path):
     ) == ("ETRS89-NOR")
 
 
+def test_convert_dnaproj_uses_last_value_for_duplicate_setting(tmp_path):
+    project_file = tmp_path / "duplicate.dnaproj"
+    project_file.write_text(
+        "#general (35) VALUE\n"
+        "network-name etrs89-old\n"
+        "network-name etrs89\n",
+        encoding="utf-8",
+    )
+
+    output_path = DnaProjectConversionService().convert(project_file)
+    root = ET.parse(output_path).getroot()
+    settings = root.findall("./Section[@name='general']/Setting[@name='network-name']")
+
+    assert len(settings) == 1
+    assert settings[0].text == "etrs89"
+
+
 def test_dnaproj_model_serializes_to_project_xml():
     project = DnaProject(
         source="etrs89.dnaproj",

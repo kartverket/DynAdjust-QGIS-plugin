@@ -44,12 +44,6 @@ class DnaProjectConversionService:
                 parts = stripped.split(None, 1)
                 key = parts[0]
                 value = parts[1] if len(parts) == 2 else ""
-                if key in sections[current_section]:
-                    raise ValueError(
-                        "Duplicate setting {!r} in section {!r} on line {}".format(
-                            key, current_section, line_number
-                        )
-                    )
                 sections[current_section][key] = value
 
         if not sections:
