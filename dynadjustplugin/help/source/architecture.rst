@@ -8,6 +8,9 @@ This page documents the plugin as it is implemented today. It is an
 architectural reference, not a proposed redesign. The diagrams and behavioral
 descriptions are maintained alongside the source code.
 
+An editable diagrams.net version is available as
+:download:`architecture.drawio`.
+
 Component overview
 ------------------
 

@@ -1,0 +1,288 @@
+<mxfile host="app.diagrams.net" modified="2026-12-04T20:31:08.348Z" agent="Copilot" version="24.7.17" type="device">
+  <diagram id="plugin-architecture" name="Architecture">
+    <mxGraphModel dx="1800" dy="950" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="DynAdjust QGIS Plugin - Current Architecture" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=24;fontStyle=1;fontColor=#1f2937;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="900" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="host-label" value="QGIS HOST" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontStyle=1;fontColor=#52606d;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="210" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="plugin-label" value="PLUGIN AND UI" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontStyle=1;fontColor=#52606d;" vertex="1" parent="1">
+          <mxGeometry x="330" y="80" width="240" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="app-label" value="APPLICATION LAYER" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontStyle=1;fontColor=#52606d;" vertex="1" parent="1">
+          <mxGeometry x="680" y="80" width="250" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="service-label" value="SERVICES AND QGIS INTEGRATION" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontStyle=1;fontColor=#52606d;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="20" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="external-label" value="EXTERNAL PROCESS AND FILES" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontStyle=1;fontColor=#52606d;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="20" width="320" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="host" value="QGIS host&lt;br&gt;plugin loader and iface&lt;br&gt;project, CRS, Qt event loop" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="130" width="210" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="entry" value="Plugin lifecycle&lt;br&gt;__init__.py: classFactory(iface)&lt;br&gt;dynadjustplugin.py: menu and action" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="330" y="130" width="240" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="main-dialog" value="Main dialog&lt;br&gt;collects inputs and reference frame&lt;br&gt;starts import worker and reports results" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="330" y="290" width="240" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="settings-dialog" value="SettingsDialog&lt;br&gt;builds controls from project XML" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="330" y="450" width="240" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="controller" value="DynAdjustPluginController&lt;br&gt;dialog-facing facade for use cases" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="680" y="290" width="250" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="models" value="models/&lt;br&gt;NetworkData, StationRecord,&lt;br&gt;MeasurementRecord, enums,&lt;br&gt;DynaML and project XML models" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="680" y="520" width="250" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="import-service" value="Import service&lt;br&gt;validates input and locates executable&lt;br&gt;runs subprocess in QThread worker" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="80" width="260" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="project-service" value="Project conversion service&lt;br&gt;.dnaproj settings to project XML" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="210" width="260" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="xml-service" value="DynAdjustXmlService&lt;br&gt;resolves and parses DynaML XML" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="320" width="260" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="settings-service" value="ProjectSettingsService&lt;br&gt;loads, validates, and saves XML settings" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="430" width="260" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="layer-factories" value="QGIS layer factories&lt;br&gt;memory point/line layers&lt;br&gt;fields, styles, editor widgets" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0e0e3;strokeColor=#0e8088;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="570" width="260" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="station-sync" value="station_xml_sync.py&lt;br&gt;layer edit signals and file watcher&lt;br&gt;atomic XML writes and geometry refresh" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0e0e3;strokeColor=#0e8088;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="680" y="700" width="250" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="qgis-layers" value="QGIS project layers&lt;br&gt;editable station points and&lt;br&gt;measurement lines in memory" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="330" y="690" width="240" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="dynadjust" value="DynAdjust import executable&lt;br&gt;external process&lt;br&gt;invoked with subprocess.run()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce5cd;strokeColor=#d79b00;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="80" width="300" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="inputs" value="Import inputs&lt;br&gt;.stn + .msr + reference frame" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="210" width="300" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="generated-files" value="DynAdjust outputs&lt;br&gt;.dnaproj + DynaML .xml" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce5cd;strokeColor=#d79b00;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="320" width="300" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="project-xml" value="Project XML&lt;br&gt;converted settings and editable values" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="440" width="300" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="dynaml-xml" value="DynaML XML&lt;br&gt;station and measurement source&lt;br&gt;station coordinate edits persist here" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="570" width="300" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-host-entry" value="loads plugin" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="host" target="entry">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-entry-dialog" value="opens" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="entry" target="main-dialog">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-dialog-controller" value="user actions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="main-dialog" target="controller">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-settings-controller" value="settings actions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="settings-dialog" target="controller">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-controller-import" value="run import" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="controller" target="import-service">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-controller-project" value="convert" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="controller" target="project-service">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-controller-xml" value="load network" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="controller" target="xml-service">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-controller-settings" value="load/save" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="controller" target="settings-service">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-input-import" value="validates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="inputs" target="import-service">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-import-exe" value="invokes in QThread" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="import-service" target="dynadjust">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-exe-output" value="writes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="dynadjust" target="generated-files">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-output-convert" value=".dnaproj" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="generated-files" target="project-service">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-convert-projectxml" value="writes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="project-service" target="project-xml">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-projectxml-settings" value="settings source" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="project-xml" target="settings-service">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-projectxml-xmlservice" value="resolves DynaML path" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="project-xml" target="xml-service">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-dynaml-xmlservice" value="parses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="dynaml-xml" target="xml-service">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-xmlservice-models" value="creates records" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="xml-service" target="models">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-models-factories" value="network data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="models" target="layer-factories">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-factories-layers" value="adds editable layers" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#0288d1;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="layer-factories" target="qgis-layers">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-layers-sync" value="station edits" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#0e8088;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="qgis-layers" target="station-sync">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-sync-xml" value="writes and watches" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=block;endFill=1;strokeColor=#0e8088;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="station-sync" target="dynaml-xml">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-sync-layers" value="refreshes geometries" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#0e8088;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="station-sync" target="qgis-layers">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="data-flows" name="Data Flows">
+    <mxGraphModel dx="2000" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2000" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="flow-title" value="Key Data Flows" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=24;fontStyle=1;fontColor=#1f2937;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="600" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="import-lane" value="1. IMPORT AND PROJECT CONVERSION" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontStyle=1;fontColor=#52606d;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="500" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="user-input" value="User input&lt;br&gt;.stn, .msr, reference frame" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="130" width="200" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="dialog-input" value="Main dialog&lt;br&gt;validates selections and starts worker" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="280" y="130" width="210" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="worker" value="_DynAdjustImportWorker&lt;br&gt;QThread keeps UI responsive&lt;br&gt;calls controller from worker" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="530" y="130" width="230" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="import-call" value="Controller and import service&lt;br&gt;subprocess.run() is synchronous&lt;br&gt;within the worker thread" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="800" y="130" width="230" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="external-import" value="DynAdjust import executable&lt;br&gt;import.exe / import" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce5cd;strokeColor=#d79b00;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="130" width="210" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="import-output" value="Generated outputs&lt;br&gt;.dnaproj and DynaML .xml" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce5cd;strokeColor=#d79b00;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="130" width="210" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="completion" value="Success/failure signal&lt;br&gt;dialog resets busy state and reports result" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1570" y="130" width="210" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="conversion" value="Project conversion&lt;br&gt;.dnaproj settings to project XML" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1570" y="250" width="210" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="import-project-xml" value="Project XML&lt;br&gt;used by Add Layer and Settings" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="250" width="210" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-input-dialog" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;" edge="1" parent="1" source="user-input" target="dialog-input">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-dialog-worker" value="start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="dialog-input" target="worker">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-worker-call" value="calls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="worker" target="import-call">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-call-exe" value="invokes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="import-call" target="external-import">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-exe-output" value="writes; service verifies" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="external-import" target="import-output">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-output-completion" value="worker emits result" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="import-output" target="completion">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-completion-conversion" value="on success" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="completion" target="conversion">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-conversion-xml" value="writes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="conversion" target="import-project-xml">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="layer-lane" value="2. ADD LAYERS" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontStyle=1;fontColor=#52606d;" vertex="1" parent="1">
+          <mxGeometry x="40" y="390" width="500" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="add-layer-button" value="User clicks Add Layer&lt;br&gt;project XML is selected" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="440" width="210" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="controller-load" value="Controller&lt;br&gt;add_station_measurement_layers()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="300" y="440" width="220" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="xml-load" value="DynAdjustXmlService&lt;br&gt;resolves DynaML path and parses records" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="570" y="440" width="230" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="network-data" value="NetworkData&lt;br&gt;stations and measurements&lt;br&gt;unmatched measurements counted" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="850" y="440" width="230" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="factories" value="Layer factories&lt;br&gt;stations as points; measurements as lines&lt;br&gt;current project CRS and styles" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0e0e3;strokeColor=#0e8088;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="440" width="240" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="editable-layers" value="Editable memory layers&lt;br&gt;added to QGIS project" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="440" width="220" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-add-controller" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;" edge="1" parent="1" source="add-layer-button" target="controller-load">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-controller-xml" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;" edge="1" parent="1" source="controller-load" target="xml-load">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-xml-network" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;" edge="1" parent="1" source="xml-load" target="network-data">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-network-factory" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6c7a89;strokeWidth=2;" edge="1" parent="1" source="network-data" target="factories">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-factory-layers" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#0288d1;strokeWidth=2;" edge="1" parent="1" source="factories" target="editable-layers">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="project-input" value="Input: project XML&lt;br&gt;references DynaML XML path" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="300" y="550" width="220" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="dynaml-input" value="Input: DynaML XML&lt;br&gt;station and measurement records" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="570" y="550" width="230" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-projectxml-xmlload" value="setting lookup" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#666666;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="project-input" target="xml-load">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-dynaml-xmlload" value="file read" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#666666;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="dynaml-input" target="xml-load">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edit-lane" value="3. STATION EDIT SYNCHRONIZATION" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontStyle=1;fontColor=#52606d;" vertex="1" parent="1">
+          <mxGeometry x="40" y="680" width="500" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="edit-event" value="Station geometry or&lt;br&gt;coordinate attribute edit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="730" width="220" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="sync-handler" value="station_xml_sync.py&lt;br&gt;committed edits, attribute changes,&lt;br&gt;filesystem watcher" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0e0e3;strokeColor=#0e8088;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="340" y="730" width="260" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="atomic-write" value="DynaML XML&lt;br&gt;atomic coordinate updates" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="680" y="730" width="230" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="geometry-refresh" value="Refresh station attributes/geometries&lt;br&gt;and connected measurement lines" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0e0e3;strokeColor=#0e8088;fontSize=13;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="730" width="280" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-edit-sync" value="QGIS signals" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#0e8088;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="edit-event" target="sync-handler">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-sync-write" value="on geometry commit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#0e8088;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="sync-handler" target="atomic-write">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-write-refresh" value="watcher reloads external changes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=block;endFill=1;strokeColor=#0e8088;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="atomic-write" target="geometry-refresh">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="flow-note" value="The import API call is synchronous subprocess.run(), executed in a QThread worker. Qt signals return completion or failure to the dialog." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#52606d;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="730" width="560" height="80" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

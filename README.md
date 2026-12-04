@@ -46,4 +46,6 @@ associated DynaML XML into QGIS.
 The current plugin architecture is documented on
 [GitHub Pages](https://kartverket.github.io/DynAdjust-QGIS-plugin/). The
 documentation source is in
-[`dynadjustplugin/help/source/architecture.rst`](dynadjustplugin/help/source/architecture.rst).
+[`dynadjustplugin/help/source/architecture.rst`](dynadjustplugin/help/source/architecture.rst),
+with an editable
+[diagrams.net file](dynadjustplugin/help/source/architecture.drawio).
