@@ -40,3 +40,10 @@ import creates a `.dnaproj` and a single DynaML XML file under
 `dynadjust_import\<network>` beside the selected station file. The generated
 `.dnaproj` is shown in the dialog and converted; **Add Layer** loads its
 associated DynaML XML into QGIS.
+
+## Architecture
+
+The current plugin architecture is documented on
+[GitHub Pages](https://kartverket.github.io/DynAdjust-QGIS-plugin/). The
+documentation source is in
+[`dynadjustplugin/help/source/architecture.rst`](dynadjustplugin/help/source/architecture.rst).

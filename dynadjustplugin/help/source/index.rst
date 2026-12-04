@@ -1,15 +1,15 @@
-.. dynadjust-plugin documentation master file, created by
-   sphinx-quickstart on Sun Feb 12 17:11:03 2012.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
+DynAdjust QGIS Plugin
+=====================
 
-Welcome to dynadjust-plugin's documentation!
-==============================================
-
-Contents:
+This documentation describes the current implementation of the DynAdjust
+QGIS plugin. It is generated as HTML from the documentation sources in this
+directory.
 
 .. toctree::
-   :maxdepth: 2
+   :maxdepth: 3
+   :caption: Documentation
+
+   architecture
 
 Indices and tables
 ==================
@@ -17,4 +17,3 @@ Indices and tables
 * :ref:`genindex`
 * :ref:`modindex`
 * :ref:`search`
-
