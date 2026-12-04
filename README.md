@@ -31,7 +31,8 @@ pip install -r dynadjustplugin\requirements.txt
 
 ## Running DynAdjust file imports
 
-The plugin's **Import...** button runs DynAdjust's `import.exe`. Configure its
+The plugin's **Import...** button runs DynAdjust's `import.exe` asynchronously
+so the QGIS dialog remains responsive while the import runs. Configure its
 location using `DYNADJUST_IMPORT_EXE` (full executable path) or `DYNADJUST_BIN`
 (containing folder); otherwise the plugin searches its bundled `dynadjust`
 folder and then `PATH`. Restart QGIS after changing environment variables. The

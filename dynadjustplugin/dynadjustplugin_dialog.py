@@ -22,7 +22,7 @@
 import os
 from xml.etree.ElementTree import ParseError
 
-from qgis.PyQt import QtWidgets, uic
+from qgis.PyQt import QtCore, QtWidgets, uic
 from qgis.PyQt.QtGui import QIcon
 
 from dynadjustplugin.controllers.dynadjust_plugin_controller import (
@@ -35,6 +35,37 @@ from dynadjustplugin.settings_dialog import SettingsDialog
 FORM_CLASS, _ = uic.loadUiType(
     os.path.join(os.path.dirname(__file__), "dynadjustplugin_dialog_base.ui")
 )
+
+
+class _DynAdjustImportWorker(QtCore.QThread):
+    succeeded = QtCore.pyqtSignal(object)
+    failed = QtCore.pyqtSignal(str)
+
+    def __init__(
+        self,
+        controller,
+        station_file,
+        measurement_file,
+        reference_frame,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self.controller = controller
+        self.station_file = station_file
+        self.measurement_file = measurement_file
+        self.reference_frame = reference_frame
+
+    def run(self):
+        try:
+            output_project = self.controller.run_station_measurement_import(
+                self.station_file,
+                self.measurement_file,
+                self.reference_frame,
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            self.failed.emit(str(error))
+            return
+        self.succeeded.emit(output_project)
 
 
 class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
@@ -67,9 +98,6 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             if controller is not None
             else DynAdjustPluginController(error_handler=self._show_service_error)
         )
-        dialog_layout = QtWidgets.QVBoxLayout(self)
-        dialog_layout.setContentsMargins(0, 0, 0, 0)
-        dialog_layout.addWidget(self.widget)
 
         self.labelDnaProject.setFixedWidth(141)
         self.textEditDnaFile.setFixedHeight(31)
@@ -83,10 +111,14 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self.AddLayer.clicked.connect(self.add_layer)
         self.active_project_xml = None
         self.active_import_inputs = None
+        self._import_worker = None
         self.settings_dialog = SettingsDialog(self, self.controller)
         self.settingsButton.clicked.connect(self.show_settings_dialog)
 
     def run_station_measurement_import(self):
+        if self._import_worker is not None:
+            return
+
         station_file = self.textEditStationFile.toPlainText().strip()
         measurement_file = self.textEditMeasureFile.toPlainText().strip()
         if not station_file or not measurement_file:
@@ -100,20 +132,23 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         reference_frame = self.comboBoxRR.currentText()
         self.active_project_xml = None
         self.active_import_inputs = None
-        try:
-            output_project = self.controller.run_station_measurement_import(
-                station_file,
-                measurement_file,
-                reference_frame,
-            )
-        except (OSError, ValueError, RuntimeError) as error:
-            QtWidgets.QMessageBox.critical(
-                self,
-                self.tr("DynAdjust import failed"),
-                str(error),
-            )
-            return
+        self.textEditDnaFile.clear()
+        self._set_import_busy(True)
+        worker = _DynAdjustImportWorker(
+            self.controller,
+            station_file,
+            measurement_file,
+            reference_frame,
+            self,
+        )
+        worker.succeeded.connect(self._finish_station_measurement_import)
+        worker.failed.connect(self._show_import_failure)
+        worker.finished.connect(self._on_import_worker_finished)
+        worker.finished.connect(worker.deleteLater)
+        self._import_worker = worker
+        worker.start()
 
+    def _finish_station_measurement_import(self, output_project):
         self.textEditDnaFile.setPlainText(str(output_project))
         try:
             self.active_project_xml = self.controller.convert_project_file(
@@ -128,14 +163,57 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             return
 
         self.active_import_inputs = (
-            station_file,
-            measurement_file,
-            reference_frame,
+            self.textEditStationFile.toPlainText().strip(),
+            self.textEditMeasureFile.toPlainText().strip(),
+            self.comboBoxRR.currentText(),
         )
         QtWidgets.QMessageBox.information(
             self,
             self.tr("DynAdjust import completed"),
             self.tr("Project file created at:\n{}").format(output_project),
+        )
+
+    def _show_import_failure(self, message):
+        QtWidgets.QMessageBox.critical(
+            self,
+            self.tr("DynAdjust import failed"),
+            message,
+        )
+
+    def _on_import_worker_finished(self):
+        self._import_worker = None
+        self._set_import_busy(False)
+
+    def _set_import_busy(self, busy):
+        for widget in (
+            self.toolButtonStation,
+            self.toolButtonMeasure,
+            self.toolButtonProject,
+            self.comboBoxRR,
+            self.pushButtonImport,
+            self.AddLayer,
+            self.button_box,
+        ):
+            widget.setEnabled(not busy)
+
+    def reject(self):
+        if self._import_worker is not None:
+            self._show_import_in_progress_message()
+            return
+        super().reject()
+
+    def closeEvent(self, event):
+        if self._import_worker is not None:
+            event.ignore()
+            self._show_import_in_progress_message()
+            return
+        super().closeEvent(event)
+
+    def _show_import_in_progress_message(self):
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("Import in progress"),
+            self.tr("Wait for the DynAdjust import to finish before closing."),
         )
 
     def add_layer(self):
