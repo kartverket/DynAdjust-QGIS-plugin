@@ -19,24 +19,15 @@
   <property name="modal">
    <bool>false</bool>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout">
-   <property name="spacing">
-    <number>0</number>
+  <widget class="QWidget" name="widget" native="true">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>10</y>
+     <width>741</width>
+     <height>521</height>
+    </rect>
    </property>
-   <property name="leftMargin">
-    <number>0</number>
-   </property>
-   <property name="topMargin">
-    <number>0</number>
-   </property>
-   <property name="rightMargin">
-    <number>0</number>
-   </property>
-   <property name="bottomMargin">
-    <number>0</number>
-   </property>
-   <item>
-    <widget class="QWidget" name="widget" native="true">
    <property name="layoutDirection">
     <enum>Qt::LayoutDirection::LeftToRight</enum>
    </property>
@@ -312,7 +303,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
      <property name="text">
       <string>Import...</string>
      </property>
-      </widget>
+    </widget>
    </widget>
    <widget class="QGroupBox" name="groupBoxProjectFile">
     <property name="geometry">
@@ -320,7 +311,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
       <x>10</x>
       <y>260</y>
       <width>711</width>
-      <height>81</height>
+      <height>101</height>
      </rect>
     </property>
     <property name="title">
@@ -345,7 +336,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
        <x>140</x>
        <y>30</y>
        <width>511</width>
-       <height>31</height>
+       <height>61</height>
       </rect>
      </property>
      <property name="readOnly">
@@ -385,9 +376,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
      </property>
     </widget>
    </widget>
-   </widget>
-  </item>
- </layout>
+  </widget>
  </widget>
  <resources/>
  <connections>
