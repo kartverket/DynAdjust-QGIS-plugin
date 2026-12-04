@@ -50,8 +50,9 @@ jobs:
 
           curl --fail --location --retry 3 \
             "https://github.com/GeoscienceAustralia/DynAdjust/releases/download/${DYNADJUST_VERSION}/dynadjust-windows-openblas.zip" \
-            --output "$RUNNER_TEMP/dynadjust-windows.zip"
-          echo "a88c03e540562f776556a15a059c297a5e3ea8604d3d1653843e4a2261cd8481  $RUNNER_TEMP/dynadjust-windows.zip" | sha256sum --check
+            --output "$RUNNER_TEMP/dynadjust-windows.zip"          
+          echo "18b20a263bdd8b51ce3b9527ea956f82d26c4463b286e22eeab8584fb198dc30  $RUNNER_TEMP/dynadjust-windows.zip" | sha256sum --check
+          #echo "a88c03e540562f776556a15a059c297a5e3ea8604d3d1653843e4a2261cd8481  $RUNNER_TEMP/dynadjust-windows.zip" | sha256sum --check
           unzip -q "$RUNNER_TEMP/dynadjust-windows.zip" -d "$install_dir/windows"
 
           curl --fail --location --retry 3 \
