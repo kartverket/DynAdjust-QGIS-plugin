@@ -443,6 +443,8 @@ def test_run_dynadjust_import_returns_project_used_to_load_export(
             "stn-msr-file etrs89.stn\n"
             "stn-msr-file etrs89.msr\n"
             "export-xml-files yes\n"
+            "output-adj-msr 0\n"
+            "export-xml-stn-file no\n"
             "single-xml-file yes\n",
             encoding="utf-8",
         )
@@ -462,6 +464,13 @@ def test_run_dynadjust_import_returns_project_used_to_load_export(
         "etrs89",
     )
     assert output_project == output_directory / "etrs89.dnaproj"
+    project_text = output_project.read_text(encoding="utf-8")
+    assert "stn-msr-file etrs89.xml" in project_text
+    assert "etrs89.stn" not in project_text
+    assert "etrs89.msr" not in project_text
+    assert "output-adj-msr 1" in project_text
+    assert "export-xml-stn-file yes" in project_text
+    assert "export-xml-msr-file" not in project_text
 
     project_xml = DnaProjectConversionService().convert(output_project)
     layers, skipped = add_stn_msr_layers(project_xml, project)
@@ -518,7 +527,13 @@ def test_run_dynadjust_adjustment_uses_project_name_and_directory(
     )
 
     def run_adjustment(arguments, **kwargs):
-        assert arguments == [str(executable), "network name"]
+        assert arguments == [
+            str(executable),
+            "network name",
+            "--output-adj-msr",
+            "--export-xml-stn-file",
+            "--export-xml-msr-file",
+        ]
         assert kwargs["cwd"] == str(project_directory)
         assert str(executable_directory) in kwargs["env"]["PATH"].split(
             os.pathsep

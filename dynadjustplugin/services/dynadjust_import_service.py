@@ -1,6 +1,7 @@
 """Run DynAdjust commands, load network XML, and create QGIS layers."""
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -109,7 +110,52 @@ def run_dynadjust_import(
                 exported_xml
             )
         )
+    _prepare_imported_project(exported_project, exported_xml)
     return exported_project
+
+
+_ADJUSTMENT_OUTPUT_SETTINGS = (
+    "output-adj-msr",
+    "export-xml-stn-file",
+    "export-xml-msr-file",
+)
+
+
+def _prepare_imported_project(project_file: Path, xml_file: Path) -> None:
+    """Point the project at the exported XML and enable adjustment outputs.
+
+    Output settings are only switched on when they already exist in the file.
+    """
+    lines = project_file.read_text(encoding="utf-8").splitlines(keepends=True)
+    updated: list[str] = []
+    replaced_xml = False
+    for line in lines:
+        xml_match = re.match(r"^(\s*stn-msr-file\s+)\S.*?(\r?\n?)$", line)
+        if xml_match is not None:
+            if not replaced_xml:
+                updated.append(
+                    "{}{}{}".format(
+                        xml_match.group(1), xml_file.name, xml_match.group(2)
+                    )
+                )
+                replaced_xml = True
+            continue
+
+        setting_match = re.match(r"^(\s*)(\S+)(\s+)(\S+)(.*?)(\r?\n?)$", line)
+        if (
+            setting_match is not None
+            and setting_match.group(2) in _ADJUSTMENT_OUTPUT_SETTINGS
+        ):
+            on_value = "1" if setting_match.group(4) in {"0", "1"} else "yes"
+            line = "{}{}{}{}{}".format(
+                setting_match.group(1),
+                setting_match.group(2),
+                setting_match.group(3),
+                on_value,
+                setting_match.group(6),
+            )
+        updated.append(line)
+    project_file.write_text("".join(updated), encoding="utf-8")
 
 
 def run_dynadjust_adjustment(project_file: str | Path) -> Path:
@@ -123,7 +169,13 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
 
     executable = _find_dynadjust_adjust_executable()
     _run_dynadjust_command(
-        [executable, project_path.stem],
+        [
+            executable,
+            project_path.stem,
+            "--output-adj-msr",
+            "--export-xml-stn-file",
+            "--export-xml-msr-file",
+        ],
         executable,
         project_path.parent,
         "adjustment",

@@ -314,7 +314,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
        <property name="geometry">
         <rect>
          <x>20</x>
-         <y>180</y>
+         <y>190</y>
          <width>111</width>
          <height>16</height>
         </rect>
@@ -327,7 +327,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
        <property name="geometry">
         <rect>
          <x>150</x>
-         <y>180</y>
+         <y>190</y>
          <width>221</width>
          <height>26</height>
         </rect>
@@ -363,8 +363,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
        <property name="geometry">
         <rect>
          <x>150</x>
-         <y>20</y>
-         <width>121</width>
+         <y>25</y>
+         <width>161</width>
          <height>26</height>
         </rect>
        </property>
