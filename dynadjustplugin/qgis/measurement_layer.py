@@ -1,0 +1,145 @@
+from qgis.core import (
+    QgsEditorWidgetSetup,
+    QgsFeature,
+    QgsGeometry,
+    QgsPointXY,
+)
+
+from dynadjustplugin.models.enums import MeasurementType
+from dynadjustplugin.models.network import NetworkData, StationRecord
+from dynadjustplugin.qgis.layer_factory import (
+    create_memory_layer,
+    create_string_field,
+    load_symbology,
+)
+
+
+class MeasurementLayerFactory:
+    @staticmethod
+    def create_all(
+        network: NetworkData,
+        stations_by_name: dict[str, StationRecord],
+        station_layer,
+        crs,
+        source_name: str,
+    ):
+        groups = {}
+        for measurement in network.measurements:
+            group_name = _measurement_group(measurement.type_code)
+            groups.setdefault(group_name, []).append(measurement)
+
+        layers = []
+        for group_name, measurements in sorted(groups.items()):
+            display_name = _measurement_layer_display_name(group_name)
+            attribute_names = ["from_stn", "to_stn", "type"]
+            for measurement in measurements:
+                for attribute_name in measurement.attributes:
+                    if attribute_name not in attribute_names:
+                        attribute_names.append(attribute_name)
+
+            features = []
+            for measurement in measurements:
+                start = stations_by_name[measurement.from_station]
+                end = stations_by_name[measurement.to_station]
+                feature = QgsFeature()
+                feature.setGeometry(
+                    QgsGeometry.fromPolylineXY(
+                        [
+                            QgsPointXY(start.point_x, start.point_y),
+                            QgsPointXY(end.point_x, end.point_y),
+                        ]
+                    )
+                )
+                attributes = dict(measurement.attributes)
+                attributes.update(
+                    {
+                        "from_stn": measurement.from_station,
+                        "to_stn": measurement.to_station,
+                        "type": measurement.type_code,
+                    }
+                )
+                feature.setAttributes(
+                    [attributes.get(name, "") for name in attribute_names]
+                )
+                features.append(feature)
+
+            layer = create_memory_layer(
+                "LineString",
+                "Measurements {} ({})".format(display_name, source_name),
+                crs,
+                [create_string_field(name) for name in attribute_names],
+                features,
+            )
+            load_symbology(layer, "measurements.qml")
+            _set_editor_widgets(layer, station_layer)
+            layers.append(layer)
+        return layers
+
+
+def _measurement_group(type_code: str) -> str:
+    try:
+        measurement_type = MeasurementType(type_code)
+    except ValueError:
+        return type_code or "UNKNOWN"
+
+    if measurement_type in {
+        MeasurementType.HORIZONTAL_ANGLES,
+        MeasurementType.ZENITH_DISTANCE,
+        MeasurementType.SLOPE_DISTANCE,
+    }:
+        return "AVS"
+    return measurement_type.value
+
+
+def _measurement_layer_display_name(group_name: str) -> str:
+    if group_name == "AVS":
+        grouped_types = (
+            MeasurementType.HORIZONTAL_ANGLES,
+            MeasurementType.ZENITH_DISTANCE,
+            MeasurementType.SLOPE_DISTANCE,
+        )
+        descriptions = ", ".join(
+            measurement_type.description for measurement_type in grouped_types
+        )
+        return "A/V/S - {}".format(descriptions)
+
+    try:
+        return MeasurementType(group_name).description
+    except ValueError:
+        return group_name.title()
+
+
+def _set_editor_widgets(layer, station_layer) -> None:
+    measurement_type_index = layer.fields().indexFromName("type")
+    layer.setEditorWidgetSetup(
+        measurement_type_index,
+        QgsEditorWidgetSetup(
+            "ValueMap",
+            {
+                "map": {
+                    measurement_type.description: measurement_type.value
+                    for measurement_type in MeasurementType
+                }
+            },
+        ),
+    )
+    station_reference_config = {
+        "Layer": station_layer.id(),
+        "Key": "name",
+        "Value": "name",
+        "AllowMulti": False,
+        "AllowNull": True,
+        "OrderByValue": True,
+        "FilterExpression": "",
+        "UseCompleter": False,
+    }
+    for field_name in ("from_stn", "to_stn", "third"):
+        field_index = layer.fields().indexFromName(field_name)
+        if field_index >= 0:
+            layer.setEditorWidgetSetup(
+                field_index,
+                QgsEditorWidgetSetup(
+                    "ValueRelation",
+                    station_reference_config,
+                ),
+            )

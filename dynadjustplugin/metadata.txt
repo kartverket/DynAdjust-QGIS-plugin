@@ -3,16 +3,13 @@
 # This file should be included when you package your plugin.# Mandatory items:
 
 [general]
-name=dynadjustplugin
+name=Dynadjust plugin
+description=Dialog plugin template
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
-
-# Provide a brief description of the plugin
-description=Dialog plugin template
-version=0.7
-author=Sveinung Himle
-#email=sveinung.himle@kartverket.no
-
+version=0.5
+author=Kartverket
+email=sveinung.himle@kartverket.no
 about=Enter more info about your plugin here
 
 tracker=Provide link to your bug tracker
@@ -28,7 +25,7 @@ repository=Provide link to the code repository
 # tags=pyqgis
 
 homepage=Provide the home page for the plugin
-icon=icon.png
+icon=resources/kartverket_logo.png
 # experimental flag
 experimental=False
 

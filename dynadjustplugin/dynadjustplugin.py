@@ -21,8 +21,6 @@ from qgis.PyQt.QtCore import QSettings, QTranslator, qVersion, QCoreApplication
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction
 
-# Initialize Qt resources from file resources.py
-from .resources import *
 # Import the code for the dialog
 from .dynadjustplugin_dialog import dynadjustpluginDialog
 import os.path
@@ -161,7 +159,11 @@ class dynadjustplugin:
     def initGui(self):
         """Create the menu entries and toolbar icons inside the QGIS GUI."""
 
-        icon_path = ':/plugins/dynadjustplugin/icon.png'
+        icon_path = os.path.join(
+            self.plugin_dir,
+            'resources',
+            'kartverket_logo.png',
+        )
         self.add_action(
             icon_path,
             text=self.tr(u'DynAdjust plugin'),
@@ -185,9 +187,4 @@ class dynadjustplugin:
         # show the dialog
         self.dlg.show()
         # Run the dialog event loop
-        result = self.dlg.exec_()
-        # See if OK was pressed
-        if result:
-            # Do something useful here - delete the line containing pass and
-            # substitute with your code.
-            pass
+        self.dlg.exec_()

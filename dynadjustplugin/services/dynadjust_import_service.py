@@ -1,0 +1,301 @@
+"""Run DynAdjust commands, load network XML, and create QGIS layers."""
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+from qgis.core import QgsProject, QgsVectorLayer
+
+from dynadjustplugin.models.network import NetworkData
+from dynadjustplugin.qgis.measurement_layer import MeasurementLayerFactory
+from dynadjustplugin.qgis.station_layer import StationLayerFactory
+from dynadjustplugin.qgis.station_xml_sync import (
+    ErrorHandler,
+    connect_station_xml_sync,
+)
+from dynadjustplugin.services.dynadjust_xml_service import DynAdjustXmlService
+
+
+def add_stn_msr_layers(
+    project_xml_file: str | Path,
+    project: QgsProject,
+    error_handler: ErrorHandler | None = None,
+) -> tuple[list[QgsVectorLayer], int]:
+    measurement_path, network = DynAdjustXmlService().load_project_network(
+        project_xml_file
+    )
+    return _add_network_layers(
+        measurement_path,
+        network,
+        project,
+        error_handler,
+    )
+
+
+def run_dynadjust_import(
+    station_file: str | Path,
+    measurement_file: str | Path,
+    reference_frame: str,
+    network_name: str,
+) -> Path:
+    station_path = Path(station_file).resolve()
+    measurement_path = Path(measurement_file).resolve()
+    if station_path.suffix.lower() != ".stn":
+        raise ValueError("The station input must be a .stn file.")
+    if measurement_path.suffix.lower() != ".msr":
+        raise ValueError("The measurement input must be a .msr file.")
+    if not station_path.is_file():
+        raise FileNotFoundError("Station file not found: {}".format(station_path))
+    if not measurement_path.is_file():
+        raise FileNotFoundError(
+            "Measurement file not found: {}".format(measurement_path)
+        )
+    if not reference_frame.strip():
+        raise ValueError("A reference frame must be selected.")
+    network_name = network_name.strip()
+    if not network_name:
+        raise ValueError("A network name must be entered.")
+    if network_name in {".", ".."} or any(
+        character in network_name for character in '\\/:*?"<>|'
+    ):
+        raise ValueError(
+            "The network name must be usable as a file name: {}".format(network_name)
+        )
+
+    executable = _find_dynadjust_import_executable()
+
+    output_directory = (
+        station_path.parent / "dynadjust_import" / network_name
+    ).resolve()
+    output_directory.mkdir(parents=True, exist_ok=True)
+    arguments = [
+        executable,
+        "--export-xml-files",
+        "--single-xml-file",
+        "--output-folder",
+        str(output_directory),
+        "-n",
+        network_name,
+        str(station_path),
+        str(measurement_path),
+        "-r",
+        reference_frame.strip(),
+    ]
+    _run_dynadjust_command(
+        arguments,
+        executable,
+        output_directory,
+        "import",
+    )
+
+    exported_project = output_directory / "{}.dnaproj".format(network_name)
+    if not exported_project.is_file():
+        raise FileNotFoundError(
+            "DynAdjust did not create the expected project file: {}".format(
+                exported_project
+            )
+        )
+    exported_xml = output_directory / "{}.xml".format(network_name)
+    if not exported_xml.is_file():
+        raise FileNotFoundError(
+            "DynAdjust did not create the expected DynaML XML file: {}".format(
+                exported_xml
+            )
+        )
+    return exported_project
+
+
+def run_dynadjust_adjustment(project_file: str | Path) -> Path:
+    project_path = Path(project_file).expanduser().resolve()
+    if project_path.suffix.lower() != ".dnaproj":
+        raise ValueError("The adjustment input must be a .dnaproj file.")
+    if not project_path.is_file():
+        raise FileNotFoundError(
+            "DynAdjust project file not found: {}".format(project_path)
+        )
+
+    executable = _find_dynadjust_adjust_executable()
+    _run_dynadjust_command(
+        [executable, project_path.stem],
+        executable,
+        project_path.parent,
+        "adjustment",
+    )
+    return project_path
+
+
+def _find_dynadjust_import_executable() -> str:
+    executable_name = "import.exe" if os.name == "nt" else "import"
+    return _find_dynadjust_executable(
+        executable_name,
+        "DYNADJUST_IMPORT_EXE",
+    )
+
+
+def _find_dynadjust_adjust_executable() -> str:
+    executable_name = "adjust.exe" if os.name == "nt" else "adjust"
+    return _find_dynadjust_executable(
+        executable_name,
+        "DYNADJUST_ADJUST_EXE",
+    )
+
+
+def _find_dynadjust_executable(
+    executable_name: str,
+    executable_path_variable: str,
+) -> str:
+    configured_executable = os.environ.get(executable_path_variable)
+    if configured_executable:
+        executable_path = Path(configured_executable).expanduser().resolve()
+        if not executable_path.is_file():
+            raise FileNotFoundError(
+                "{} does not point to a file: {}".format(
+                    executable_path_variable,
+                    executable_path,
+                )
+            )
+        return str(executable_path)
+
+    configured_directory = os.environ.get("DYNADJUST_BIN")
+    if configured_directory:
+        executable_path = (
+            Path(configured_directory).expanduser() / executable_name
+        ).resolve()
+        if not executable_path.is_file():
+            raise FileNotFoundError(
+                "DynAdjust's {} executable was not found in DYNADJUST_BIN: "
+                "{}".format(executable_name, executable_path.parent)
+            )
+        return str(executable_path)
+
+    bundled_directory = Path(__file__).resolve().parents[1] / "dynadjust"
+    bundled_candidates = (
+        bundled_directory / executable_name,
+        bundled_directory / "bin" / executable_name,
+    )
+    for executable_path in bundled_candidates:
+        if executable_path.is_file():
+            return str(executable_path.resolve())
+
+    if bundled_directory.is_dir():
+        bundled_matches = sorted(
+            candidate
+            for candidate in bundled_directory.rglob(executable_name)
+            if candidate.is_file()
+        )
+        if bundled_matches:
+            return str(bundled_matches[0].resolve())
+
+    executable = shutil.which(executable_name)
+    if executable is None:
+        message = (
+            "DynAdjust's {} executable was not found. Checked the bundled "
+            "folder {!s}, {}, DYNADJUST_BIN, and PATH."
+        ).format(executable_name, bundled_directory, executable_path_variable)
+        raise FileNotFoundError(message)
+    return executable
+
+
+def _run_dynadjust_command(
+    arguments: list[str],
+    executable: str,
+    working_directory: Path,
+    command_name: str,
+) -> None:
+    environment = os.environ.copy()
+    executable_directory = str(Path(executable).resolve().parent)
+    environment["PATH"] = os.pathsep.join(
+        path
+        for path in (executable_directory, environment.get("PATH", ""))
+        if path
+    )
+    result = subprocess.run(
+        arguments,
+        cwd=str(working_directory),
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode:
+        details = "\n".join(
+            output.strip()
+            for output in (result.stdout, result.stderr)
+            if output and output.strip()
+        )
+        windows_status_code = result.returncode & 0xFFFFFFFF
+        if os.name == "nt" and windows_status_code == 0xC0000135:
+            message = (
+                "DynAdjust {} could not start because Windows could not "
+                "find a required DLL (0xC0000135)."
+            ).format(command_name)
+        else:
+            message = "DynAdjust {} failed with exit code {}.".format(
+                command_name,
+                result.returncode,
+            )
+        if details:
+            message += "\n" + details
+        raise RuntimeError(message)
+
+
+def _add_network_layers(
+    measurement_path: Path,
+    network: NetworkData,
+    project: QgsProject,
+    error_handler: ErrorHandler | None,
+) -> tuple[list[QgsVectorLayer], int]:
+    crs = project.crs()
+    if not crs.isValid():
+        raise ValueError("The current QGIS project has no valid CRS.")
+
+    stations_by_name = {station.name: station for station in network.stations}
+    station_layer = None
+    if network.stations:
+        station_layer = StationLayerFactory.create(
+            network.stations,
+            "Stations ({})".format(measurement_path.stem),
+            crs,
+        )
+
+    measurement_layers = []
+    if network.measurements:
+        if station_layer is None:
+            raise ValueError(
+                "Measurements cannot be imported without station coordinates."
+            )
+        measurement_layers = MeasurementLayerFactory.create_all(
+            network,
+            stations_by_name,
+            station_layer,
+            crs,
+            measurement_path.stem,
+        )
+
+    layers = []
+    if station_layer is not None:
+        layers.append(station_layer)
+    layers.extend(measurement_layers)
+    if not layers:
+        raise ValueError(
+            "The station and measurement XML contains no usable station "
+            "coordinates or measurements."
+        )
+
+    if station_layer is not None:
+        connect_station_xml_sync(
+            station_layer,
+            measurement_path,
+            measurement_layers,
+            error_handler,
+        )
+
+    for layer in layers:
+        if not layer.startEditing():
+            raise RuntimeError(
+                "Unable to enable editing for layer {!r}.".format(layer.name())
+            )
+        project.addMapLayer(layer)
+
+    return layers, network.skipped_measurements

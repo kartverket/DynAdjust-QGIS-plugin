@@ -47,7 +47,7 @@ PY_FILES = \
 
 UI_FILES = dynadjustplugin_dialog_base.ui
 
-EXTRAS = metadata.txt icon.png
+EXTRAS = metadata.txt resources/kartverket_logo.png
 
 EXTRA_DIRS =
 
