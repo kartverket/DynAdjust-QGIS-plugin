@@ -431,11 +431,11 @@ li.checked::marker { content: &quot;\2612&quot;; }
      <height>26</height>
     </rect>
    </property>
-   <property name="orientation">
-    <enum>Qt::Orientation::Horizontal</enum>
+   <property name="layoutDirection">
+    <enum>Qt::LayoutDirection::LeftToRight</enum>
    </property>
-   <property name="standardButtons">
-    <set>QDialogButtonBox::StandardButton::Cancel|QDialogButtonBox::StandardButton::Ok</set>
+   <property name="autoFillBackground">
+    <bool>false</bool>
    </property>
    <property name="centerButtons">
     <bool>true</bool>
