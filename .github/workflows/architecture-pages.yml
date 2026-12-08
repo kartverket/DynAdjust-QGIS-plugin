@@ -1,0 +1,61 @@
+name: Architecture documentation
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build HTML documentation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Sphinx
+        run: python -m pip install --disable-pip-version-check "Sphinx==9.0.4"
+
+      - name: Build documentation
+        working-directory: dynadjustplugin/help
+        env:
+          SPHINXOPTS: "-W --keep-going"
+        run: python make.py html
+
+      - name: Preserve Sphinx static assets on Pages
+        working-directory: dynadjustplugin/help
+        run: python -c "from pathlib import Path; Path('build/html/.nojekyll').touch()"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dynadjustplugin/help/build/html
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@v4

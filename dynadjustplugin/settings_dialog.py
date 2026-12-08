@@ -2,17 +2,12 @@ import os
 from functools import partial
 from pathlib import Path
 
-from qgis.PyQt import uic
-from qgis.PyQt import QtWidgets
-from xsdata.formats.dataclass.parsers import XmlParser
-from xsdata.formats.dataclass.serializers import XmlSerializer
-from xsdata.formats.dataclass.serializers.config import SerializerConfig
-from xsdata.exceptions import SerializerError
+from qgis.PyQt import QtWidgets, uic
 
-from dynadjustplugin.models import DnaProject
-from dynadjustplugin.models.dnaproj_parser import (
-    infer_setting_value_type,
-    validate_setting_value,
+from dynadjustplugin.controllers.dynadjust_plugin_controller import (
+    DynAdjustPluginController,
+    InvalidProjectSettingsError,
+    ProjectSettingsSaveError,
 )
 
 SETTINGS_FORM_CLASS, _ = uic.loadUiType(
@@ -21,13 +16,17 @@ SETTINGS_FORM_CLASS, _ = uic.loadUiType(
 
 
 class SettingsDialog(QtWidgets.QDialog, SETTINGS_FORM_CLASS):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, controller=None):
         super(SettingsDialog, self).__init__(parent)
         self.setupUi(self)
+        self.controller = (
+            controller if controller is not None else DynAdjustPluginController()
+        )
 
+        self.formLayout = QtWidgets.QFormLayout(self.widgetSettings)
         self.scroll_area = QtWidgets.QScrollArea(self)
         self.scroll_area.setWidgetResizable(True)
-        self.scroll_area.setWidget(self.formLayoutWidget)
+        self.scroll_area.setWidget(self.widgetSettings)
 
         dialog_layout = QtWidgets.QVBoxLayout(self)
         dialog_layout.setContentsMargins(0, 0, 0, 0)
@@ -37,8 +36,6 @@ class SettingsDialog(QtWidgets.QDialog, SETTINGS_FORM_CLASS):
         self._project = None
         self._xml_file = None
         self._value_fields = {}
-        self._boolean_values = {}
-        self._value_types = {}
         save_button = self.buttonBox.button(
             QtWidgets.QDialogButtonBox.StandardButton.Save
         )
@@ -47,7 +44,7 @@ class SettingsDialog(QtWidgets.QDialog, SETTINGS_FORM_CLASS):
         self.buttonBox.rejected.connect(self.reject)
 
     def load_project_xml(self, xml_file):
-        project = XmlParser().parse(str(xml_file), DnaProject)
+        project = self.controller.load_project_settings(xml_file)
 
         while self.formLayout.rowCount():
             self.formLayout.removeRow(0)
@@ -55,8 +52,6 @@ class SettingsDialog(QtWidgets.QDialog, SETTINGS_FORM_CLASS):
         self._project = project
         self._xml_file = xml_file
         self._value_fields.clear()
-        self._boolean_values.clear()
-        self._value_types.clear()
 
         for section in project.section:
             section_label = QtWidgets.QLabel(section.name)
@@ -66,21 +61,11 @@ class SettingsDialog(QtWidgets.QDialog, SETTINGS_FORM_CLASS):
             for setting in section.setting:
                 value = (setting.value or "").strip()
                 normalized_value = value.lower()
-                value_type = infer_setting_value_type(value)
                 path_type = self._path_type(setting.name)
-                self._value_types[id(setting)] = value_type
 
-                if value_type == "boolean":
+                if normalized_value in ("yes", "no", "true", "false"):
                     value_field = QtWidgets.QCheckBox()
-                    boolean_values = (
-                        ("yes", "no")
-                        if normalized_value in ("yes", "no")
-                        else ("true", "false")
-                    )
-                    value_field.setChecked(
-                        normalized_value in ("yes", "true")
-                    )
-                    self._boolean_values[id(setting)] = boolean_values
+                    value_field.setChecked(normalized_value in ("yes", "true"))
                 else:
                     value_field = QtWidgets.QLineEdit(value)
 
@@ -160,55 +145,29 @@ class SettingsDialog(QtWidgets.QDialog, SETTINGS_FORM_CLASS):
             return error_message
 
         new_values = {}
-        errors = []
         for section in self._project.section:
             for setting in section.setting:
                 value_field = self._value_fields[id(setting)]
-                boolean_values = self._boolean_values.get(id(setting))
-                if boolean_values is None:
-                    value_type = self._value_types[id(setting)]
-                    value, validation_error = validate_setting_value(
-                        value_field.text(), value_type
-                    )
-                    if validation_error is not None:
-                        errors.append(
-                            "[{}] {}: {} (value {!r}).".format(
-                                section.name,
-                                setting.name,
-                                validation_error,
-                                value_field.text(),
-                            )
-                        )
-                        continue
-                else:
-                    value = (
-                        boolean_values[0]
-                        if value_field.isChecked()
-                        else boolean_values[1]
-                    )
-                new_values[id(setting)] = value
+                new_values[id(setting)] = (
+                    value_field.isChecked()
+                    if isinstance(value_field, QtWidgets.QCheckBox)
+                    else value_field.text()
+                )
 
-        if errors:
-            error_message = "Invalid setting values:\n{}".format(
-                "\n".join(errors)
+        try:
+            self.controller.save_project_settings(
+                self._project,
+                self._xml_file,
+                new_values,
             )
+        except InvalidProjectSettingsError as error:
             QtWidgets.QMessageBox.warning(
                 self,
                 self.tr("Invalid setting values"),
-                error_message,
+                str(error),
             )
-            return error_message
-
-        for section in self._project.section:
-            for setting in section.setting:
-                setting.value = new_values[id(setting)]
-
-        try:
-            serializer = XmlSerializer(config=SerializerConfig(indent="  "))
-            xml_content = serializer.render(self._project)
-            with open(self._xml_file, "w", encoding="utf-8") as output:
-                output.write(xml_content)
-        except (OSError, SerializerError) as error:
+            return str(error)
+        except ProjectSettingsSaveError as error:
             QtWidgets.QMessageBox.critical(
                 self,
                 self.tr("Unable to save project settings"),

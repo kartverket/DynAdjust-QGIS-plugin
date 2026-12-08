@@ -20,20 +20,79 @@
 """
 
 import os
+from xml.etree.ElementTree import ParseError
 
-from qgis.PyQt import uic
-from qgis.PyQt import QtWidgets
-from xsdata.exceptions import ParserError
+from qgis.PyQt import QtCore, QtWidgets, uic
+from qgis.PyQt.QtGui import QIcon
 
-from dynadjustplugin.models.dnaproj_parser import convert_dnaproj_to_xml
+from dynadjustplugin.controllers.dynadjust_plugin_controller import (
+    DynAdjustPluginController,
+    ProjectSettingsLoadError,
+)
+from dynadjustplugin.models.enums import ReferenceFrameName
 from dynadjustplugin.settings_dialog import SettingsDialog
 
-FORM_CLASS, _ = uic.loadUiType(os.path.join(
-    os.path.dirname(__file__), 'dynadjustplugin_dialog_base.ui'))
+FORM_CLASS, _ = uic.loadUiType(
+    os.path.join(os.path.dirname(__file__), "dynadjustplugin_dialog_base.ui")
+)
 
 
-class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):
-    def __init__(self, parent=None):
+class _DynAdjustImportWorker(QtCore.QThread):
+    succeeded = QtCore.pyqtSignal(object)
+    failed = QtCore.pyqtSignal(str)
+
+    def __init__(
+        self,
+        controller,
+        station_file,
+        measurement_file,
+        reference_frame,
+        network_name,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self.controller = controller
+        self.station_file = station_file
+        self.measurement_file = measurement_file
+        self.reference_frame = reference_frame
+        self.network_name = network_name
+
+    def run(self):
+        try:
+            output_project = self.controller.run_station_measurement_import(
+                self.station_file,
+                self.measurement_file,
+                self.reference_frame,
+                self.network_name,
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            self.failed.emit(str(error))
+            return
+        self.succeeded.emit(output_project)
+
+
+class _DynAdjustAdjustmentWorker(QtCore.QThread):
+    succeeded = QtCore.pyqtSignal(object)
+    failed = QtCore.pyqtSignal(str)
+
+    def __init__(self, controller, project_file, parent=None):
+        super().__init__(parent)
+        self.controller = controller
+        self.project_file = project_file
+
+    def run(self):
+        try:
+            project_file = self.controller.run_dynadjust_adjustment(
+                self.project_file
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            self.failed.emit(str(error))
+            return
+        self.succeeded.emit(project_file)
+
+
+class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
+    def __init__(self, parent=None, controller=None):
         """Constructor."""
         super(dynadjustpluginDialog, self).__init__(parent)
         # Set up the user interface from Designer.
@@ -42,41 +101,284 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):
         # http://qt-project.org/doc/qt-4.8/designer-using-a-ui-file.html
         # #widgets-and-dialogs-with-auto-connect
         self.setupUi(self)
-        dialog_layout = QtWidgets.QVBoxLayout(self)
-        dialog_layout.setContentsMargins(0, 0, 0, 0)
-        dialog_layout.addWidget(self.widget)
+        icon_path = os.path.join(
+            os.path.dirname(__file__),
+            "resources",
+            "kartverket_logo.png",
+        )
+        window_icon = QIcon(icon_path)
+        if window_icon.isNull():
+            raise RuntimeError(
+                "Unable to load the Kartverket logo: {}".format(icon_path)
+            )
+        self.setWindowIcon(window_icon)
+        self.comboBoxRR.addItems(
+            [reference_frame.value for reference_frame in ReferenceFrameName]
+        )
+        self.comboBoxRR.setCurrentText(ReferenceFrameName.ETRS89_NOR.value)
+        self.controller = (
+            controller
+            if controller is not None
+            else DynAdjustPluginController(error_handler=self._show_service_error)
+        )
 
-        widget_layout = QtWidgets.QVBoxLayout(self.widget)
-        widget_layout.setContentsMargins(20, 10, 17, 10)
-        widget_layout.setSpacing(12)
-
-        settings_row = QtWidgets.QHBoxLayout()
-        settings_row.addStretch(1)
-        settings_row.addWidget(self.settingsButton)
-        widget_layout.addLayout(settings_row)
-
-        file_row = QtWidgets.QHBoxLayout()
-        file_row.setContentsMargins(0, 0, 0, 0)
-        file_row.setSpacing(0)
-        self.label.setFixedWidth(141)
-        self.textEdit.setFixedHeight(31)
-        self.toolButton.setFixedSize(41, 31)
-        file_row.addWidget(self.label)
-        file_row.addSpacing(19)
-        file_row.addWidget(self.textEdit, 1)
-        file_row.addSpacing(9)
-        file_row.addWidget(self.toolButton)
-        widget_layout.addLayout(file_row)
-        widget_layout.addStretch(1)
-        button_row = QtWidgets.QHBoxLayout()
-        button_row.addStretch(1)
-        button_row.addWidget(self.button_box)
-        widget_layout.addLayout(button_row)
-
-        self.toolButton.clicked.connect(self.select_dna_project_file)
+        self.toolButtonStation.clicked.connect(self.select_station_file)
+        self.toolButtonMeasure.clicked.connect(self.select_measurement_file)
+        self.toolButtonGeoid.clicked.connect(self.select_geoid_file)
+        self.toolButtonProject.clicked.connect(self.select_dna_project_file)
+        self.pushButtonImport.clicked.connect(self.run_station_measurement_import)
+        self.lineEditNetwork.textChanged.connect(
+            lambda _text: self._update_import_enabled(self._is_operation_running())
+        )
+        self._update_import_enabled()
+        self.pushButtonAdjust.clicked.connect(self.run_dynadjust_adjustment)
+        self.pushButtonAddLayers.clicked.connect(self.add_layer)
+        self.pushButtonAddLayersResults.clicked.connect(self.add_layers_results)
         self.active_project_xml = None
-        self.settings_dialog = SettingsDialog(self)
+        self.active_import_inputs = None
+        self._import_worker = None
+        self._adjust_worker = None
+        self.settings_dialog = SettingsDialog(self, self.controller)
         self.settingsButton.clicked.connect(self.show_settings_dialog)
+
+    def run_station_measurement_import(self):
+        if self._import_worker is not None or self._adjust_worker is not None:
+            return
+        if not self.lineEditNetwork.text().strip():
+            return
+
+        station_file = self.textEditStationFile.toPlainText().strip()
+        measurement_file = self.textEditMeasureFile.toPlainText().strip()
+        if not station_file or not measurement_file:
+            QtWidgets.QMessageBox.warning(
+                self,
+                self.tr("Incomplete input files"),
+                self.tr("Select both a station and a measurement file."),
+            )
+            return
+
+        reference_frame = self.comboBoxRR.currentText()
+        network_name = self.lineEditNetwork.text().strip()
+        self.active_project_xml = None
+        self.active_import_inputs = None
+        self.textEditDnaFile.clear()
+        self._set_operation_busy(True)
+        worker = _DynAdjustImportWorker(
+            self.controller,
+            station_file,
+            measurement_file,
+            reference_frame,
+            network_name,
+            self,
+        )
+        worker.succeeded.connect(self._finish_station_measurement_import)
+        worker.failed.connect(self._show_import_failure)
+        worker.finished.connect(self._on_import_worker_finished)
+        worker.finished.connect(worker.deleteLater)
+        self._import_worker = worker
+        worker.start()
+
+    def run_dynadjust_adjustment(self):
+        if self._import_worker is not None or self._adjust_worker is not None:
+            return
+
+        project_file = self.textEditDnaFile.toPlainText().strip()
+        if not project_file:
+            QtWidgets.QMessageBox.warning(
+                self,
+                self.tr("No project selected"),
+                self.tr("Select or import a DNA project file before adjusting."),
+            )
+            return
+
+        self._set_operation_busy(True)
+        worker = _DynAdjustAdjustmentWorker(
+            self.controller,
+            project_file,
+            self,
+        )
+        worker.succeeded.connect(self._finish_dynadjust_adjustment)
+        worker.failed.connect(self._show_adjustment_failure)
+        worker.finished.connect(self._on_adjust_worker_finished)
+        worker.finished.connect(worker.deleteLater)
+        self._adjust_worker = worker
+        worker.start()
+
+    def _finish_station_measurement_import(self, output_project):
+        self.textEditDnaFile.setPlainText(str(output_project))
+        try:
+            self.active_project_xml = self.controller.convert_project_file(
+                output_project
+            )
+        except (OSError, ValueError) as error:
+            QtWidgets.QMessageBox.critical(
+                self,
+                self.tr("Project conversion failed"),
+                str(error),
+            )
+            return
+
+        self.active_import_inputs = (
+            self.textEditStationFile.toPlainText().strip(),
+            self.textEditMeasureFile.toPlainText().strip(),
+            self.comboBoxRR.currentText(),
+        )
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("DynAdjust import completed"),
+            self.tr("Project file created at:\n{}").format(output_project),
+        )
+
+    def _finish_dynadjust_adjustment(self, project_file):
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("DynAdjust adjustment completed"),
+            self.tr("Adjustment completed for:\n{}").format(project_file),
+        )
+
+    def _show_import_failure(self, message):
+        QtWidgets.QMessageBox.critical(
+            self,
+            self.tr("DynAdjust import failed"),
+            message,
+        )
+
+    def _show_adjustment_failure(self, message):
+        QtWidgets.QMessageBox.critical(
+            self,
+            self.tr("DynAdjust adjustment failed"),
+            message,
+        )
+
+    def _on_import_worker_finished(self):
+        self._import_worker = None
+        self._set_operation_busy(False)
+
+    def _on_adjust_worker_finished(self):
+        self._adjust_worker = None
+        self._set_operation_busy(False)
+
+    def _set_operation_busy(self, busy):
+        for widget in (
+            self.toolButtonStation,
+            self.toolButtonMeasure,
+            self.toolButtonProject,
+            self.comboBoxRR,
+            self.pushButtonImport,
+            self.pushButtonAdjust,
+            self.pushButtonAddLayersResults,
+            self.pushButtonAddLayers,
+            self.button_box,
+        ):
+            widget.setEnabled(not busy)
+        self._update_import_enabled(busy)
+
+    def _is_operation_running(self):
+        return self._import_worker is not None or self._adjust_worker is not None
+
+    def _update_import_enabled(self, busy=False):
+        has_network = bool(self.lineEditNetwork.text().strip())
+        self.pushButtonImport.setEnabled(has_network and not busy)
+
+    def reject(self):
+        if self._import_worker is not None or self._adjust_worker is not None:
+            self._show_operation_in_progress_message()
+            return
+        super().reject()
+
+    def closeEvent(self, event):
+        if self._import_worker is not None or self._adjust_worker is not None:
+            event.ignore()
+            self._show_operation_in_progress_message()
+            return
+        super().closeEvent(event)
+
+    def _show_operation_in_progress_message(self):
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("DynAdjust operation in progress"),
+            self.tr("Wait for the DynAdjust operation to finish before closing."),
+        )
+
+
+    def add_layer(self):
+        station_file = self.textEditStationFile.toPlainText().strip()
+        measurement_file = self.textEditMeasureFile.toPlainText().strip()
+        if self.active_import_inputs is not None:
+            selected_inputs = (
+                station_file,
+                measurement_file,
+                self.comboBoxRR.currentText(),
+            )
+            if (
+                self.active_project_xml is None
+                or self.active_import_inputs != selected_inputs
+            ):
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    self.tr("DynAdjust import required"),
+                    self.tr(
+                        "Click Import... to run DynAdjust before adding layers."
+                    ),
+                )
+                return
+
+        elif self.active_project_xml is None:
+            if bool(station_file) != bool(measurement_file):
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    self.tr("Incomplete input files"),
+                    self.tr("Select both a station and a measurement file."),
+                )
+                return
+            if station_file and measurement_file:
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    self.tr("DynAdjust import required"),
+                    self.tr(
+                        "Click Import... to run DynAdjust before adding layers."
+                    ),
+                )
+                return
+            QtWidgets.QMessageBox.warning(
+                self,
+                self.tr("No input selected"),
+                self.tr(
+                    "Select station and measurement files or a DNA project file."
+                ),
+            )
+            return
+
+        try:
+            layers, skipped_measurements = (
+                self.controller.add_station_measurement_layers(
+                    self.active_project_xml
+                )
+            )
+        except (OSError, ParseError, ValueError, RuntimeError) as error:
+            QtWidgets.QMessageBox.critical(
+                self,
+                self.tr("Unable to load station and measurement data"),
+                str(error),
+            )
+            return
+
+        message = self.tr("Added {} QGIS layer(s):\n{}").format(
+            len(layers),
+            "\n".join(layer.name() for layer in layers),
+        )
+        if skipped_measurements:
+            message += self.tr(
+                "\nSkipped {} measurements with unknown stations."
+            ).format(skipped_measurements)
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("Station and measurement data loaded"),
+            message,
+        )
+
+    def add_layers_results(self):
+        pass
 
     def show_settings_dialog(self):
         if self.active_project_xml is None:
@@ -89,7 +391,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):
 
         try:
             self.settings_dialog.load_project_xml(self.active_project_xml)
-        except (OSError, ParserError, ValueError) as error:
+        except ProjectSettingsLoadError as error:
             QtWidgets.QMessageBox.critical(
                 self,
                 self.tr("Unable to load project settings"),
@@ -109,10 +411,11 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):
             self.tr("DNA project files (*.dnaproj)"),
         )
         if file_path:
-            self.textEdit.setPlainText(file_path)
+            self.textEditDnaFile.setPlainText(file_path)
             self.active_project_xml = None
+            self.active_import_inputs = None
             try:
-                output_path = convert_dnaproj_to_xml(file_path)
+                output_path = self.controller.convert_project_file(file_path)
             except (OSError, ValueError) as error:
                 QtWidgets.QMessageBox.critical(
                     self,
@@ -127,3 +430,40 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):
                 self.tr("Project converted"),
                 self.tr("XML file created at:\n{}").format(output_path),
             )
+
+    def select_station_file(self):
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            self.tr("Select station file"),
+            "",
+            self.tr("Station files (*.stn)"),
+        )
+        if file_path:
+            self.textEditStationFile.setPlainText(file_path)
+            self.active_project_xml = None
+            self.active_import_inputs = None
+
+    def select_measurement_file(self):
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            self.tr("Select measure file"),
+            "",
+            self.tr("Measure files (*.msr)"),
+        )
+        if file_path:
+            self.textEditMeasureFile.setPlainText(file_path)
+            self.active_project_xml = None
+            self.active_import_inputs = None
+
+    def select_geoid_file(self):
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            self.tr("Select geoid file"),
+            "",
+            self.tr("Geoid files (*.gsb)"),
+        )
+        if file_path:
+            self.textEditGeoidFile.setPlainText(file_path)
+
+    def _show_service_error(self, title, message):
+        QtWidgets.QMessageBox.critical(self, self.tr(title), message)

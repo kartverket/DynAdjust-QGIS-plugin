@@ -23,8 +23,6 @@ from qgis.PyQt.QtWidgets import QAction, QMessageBox
 from qgis.core import QgsProject
 from xml.etree.ElementTree import ParseError
 
-# Initialize Qt resources from file resources.py
-from .resources import *
 # Import the code for the dialog
 from .dynadjustplugin_dialog import dynadjustpluginDialog
 from .services.dynadjust_import_service import add_stn_msr_layers
@@ -164,7 +162,11 @@ class dynadjustplugin:
     def initGui(self):
         """Create the menu entries and toolbar icons inside the QGIS GUI."""
 
-        icon_path = ':/plugins/dynadjustplugin/icon.png'
+        icon_path = os.path.join(
+            self.plugin_dir,
+            'resources',
+            'kartverket_logo.png',
+        )
         self.add_action(
             icon_path,
             text=self.tr(u'DynAdjust plugin'),
@@ -188,32 +190,4 @@ class dynadjustplugin:
         # show the dialog
         self.dlg.show()
         # Run the dialog event loop
-        result = self.dlg.exec_()
-        # See if OK was pressed
-        if result and self.dlg.active_project_xml is not None:
-            try:
-                layers, skipped_measurements = add_stn_msr_layers(
-                    self.dlg.active_project_xml,
-                    QgsProject.instance(),
-                )
-            except (OSError, ParseError, ValueError, RuntimeError) as error:
-                QMessageBox.critical(
-                    self.dlg,
-                    self.tr('Unable to load station and measurement data'),
-                    str(error),
-                )
-                return
-
-            message = self.tr("Added {} QGIS layer(s):\n{}").format(
-                len(layers),
-                "\n".join(layer.name() for layer in layers),
-            )
-            if skipped_measurements:
-                message += self.tr(
-                    "\nSkipped {} measurements with unknown stations."
-                ).format(skipped_measurements)
-            QMessageBox.information(
-                self.dlg,
-                self.tr("Station and measurement data loaded"),
-                message,
-            )
+        self.dlg.exec_()
