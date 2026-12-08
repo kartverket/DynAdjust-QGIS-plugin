@@ -80,6 +80,7 @@ def test_import_button_converts_generated_project_for_add_layer(
             measurement_file,
             "ETRS89-NOR",
             "etrs89",
+            None,
         )
         controller.convert_project_file.assert_called_once_with(output_project)
         assert dialog.textEditDnaFile.toPlainText() == output_project

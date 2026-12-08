@@ -52,12 +52,14 @@ class DynAdjustPluginController:
         measurement_file: str | Path,
         reference_frame: str,
         network_name: str,
+        geoid_file: str | Path | None = None,
     ) -> Path:
         return run_dynadjust_import(
             station_file,
             measurement_file,
             reference_frame,
             network_name,
+            geoid_file,
         )
 
     def run_dynadjust_adjustment(self, project_file: str | Path) -> Path:

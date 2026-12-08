@@ -48,6 +48,7 @@ class _DynAdjustImportWorker(QtCore.QThread):
         measurement_file,
         reference_frame,
         network_name,
+        geoid_file,
         parent=None,
     ):
         super().__init__(parent)
@@ -56,6 +57,7 @@ class _DynAdjustImportWorker(QtCore.QThread):
         self.measurement_file = measurement_file
         self.reference_frame = reference_frame
         self.network_name = network_name
+        self.geoid_file = geoid_file
 
     def run(self):
         try:
@@ -64,6 +66,7 @@ class _DynAdjustImportWorker(QtCore.QThread):
                 self.measurement_file,
                 self.reference_frame,
                 self.network_name,
+                self.geoid_file,
             )
         except (OSError, ValueError, RuntimeError) as error:
             self.failed.emit(str(error))
@@ -132,7 +135,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
         self._update_import_enabled()
         self.pushButtonAdjust.clicked.connect(self.run_dynadjust_adjustment)
-        self.pushButtonAddLayers.clicked.connect(self.add_layer)
+        self.pushButtonAddLayers.clicked.connect(self.add_layers_stn_msr)
         self.pushButtonAddLayersResults.clicked.connect(self.add_layers_results)
         self.active_project_xml = None
         self.active_import_inputs = None
@@ -159,6 +162,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
 
         reference_frame = self.comboBoxRR.currentText()
         network_name = self.lineEditNetwork.text().strip()
+        geoid_file = self.textEditGeoidFile.toPlainText().strip() or None
         self.active_project_xml = None
         self.active_import_inputs = None
         self.textEditDnaFile.clear()
@@ -169,6 +173,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             measurement_file,
             reference_frame,
             network_name,
+            geoid_file,
             self,
         )
         worker.succeeded.connect(self._finish_station_measurement_import)
@@ -301,7 +306,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
 
 
-    def add_layer(self):
+    def add_layers_stn_msr(self):
         station_file = self.textEditStationFile.toPlainText().strip()
         measurement_file = self.textEditMeasureFile.toPlainText().strip()
         if self.active_import_inputs is not None:

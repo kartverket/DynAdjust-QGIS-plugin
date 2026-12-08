@@ -38,6 +38,7 @@ def run_dynadjust_import(
     measurement_file: str | Path,
     reference_frame: str,
     network_name: str,
+    geoid_file: str | Path | None = None,
 ) -> Path:
     station_path = Path(station_file).resolve()
     measurement_path = Path(measurement_file).resolve()
@@ -62,6 +63,9 @@ def run_dynadjust_import(
         raise ValueError(
             "The network name must be usable as a file name: {}".format(network_name)
         )
+    geoid_path = Path(geoid_file).resolve() if geoid_file else None
+    if geoid_path is not None and not geoid_path.is_file():
+        raise FileNotFoundError("Geoid file not found: {}".format(geoid_path))
 
     executable = _find_dynadjust_import_executable()
 
@@ -82,6 +86,8 @@ def run_dynadjust_import(
         "-r",
         reference_frame.strip(),
     ]
+    if geoid_path is not None:
+        arguments.extend(["-g", str(geoid_path)])
     _run_dynadjust_command(
         arguments,
         executable,
