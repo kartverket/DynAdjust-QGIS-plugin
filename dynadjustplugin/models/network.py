@@ -25,7 +25,14 @@ class MeasurementRecord:
 
 
 @dataclass(frozen=True)
+class PointClusterRecord:
+    station: str
+    attributes: dict[str, str]
+
+
+@dataclass(frozen=True)
 class NetworkData:
     stations: tuple[StationRecord, ...]
     measurements: tuple[MeasurementRecord, ...]
     skipped_measurements: int = 0
+    point_clusters: tuple[PointClusterRecord, ...] = ()

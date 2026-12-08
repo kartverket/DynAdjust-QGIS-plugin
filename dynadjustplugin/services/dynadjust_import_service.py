@@ -10,6 +10,7 @@ from qgis.core import QgsProject, QgsVectorLayer
 
 from dynadjustplugin.models.network import NetworkData
 from dynadjustplugin.qgis.measurement_layer import MeasurementLayerFactory
+from dynadjustplugin.qgis.point_cluster_layer import PointClusterLayerFactory
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
 from dynadjustplugin.qgis.station_xml_sync import (
     ErrorHandler,
@@ -370,6 +371,15 @@ def _add_network_layers(
     if station_layer is not None:
         layers.append(station_layer)
     layers.extend(measurement_layers)
+    if network.point_clusters:
+        cluster_layer = PointClusterLayerFactory.create(
+            network.point_clusters,
+            stations_by_name,
+            "Point clusters ({})".format(layer_name),
+            crs,
+        )
+        if cluster_layer.featureCount():
+            layers.append(cluster_layer)
     if not layers:
         raise ValueError(
             "The station and measurement XML contains no usable station "
