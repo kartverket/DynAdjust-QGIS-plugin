@@ -62,6 +62,17 @@ class DynAdjustXmlService:
         )
         return measurement_path, self._parse_network(tree.getroot())
 
+    def load_adjustment_results(
+        self,
+        station_xml_file: str | Path,
+        measurement_xml_file: str | Path,
+    ) -> NetworkData:
+        """Combine adjusted station and measurement XML files into one network."""
+        root = ET.parse(Path(station_xml_file)).getroot()
+        measurement_root = ET.parse(Path(measurement_xml_file)).getroot()
+        root.extend(list(measurement_root))
+        return self._parse_network(root)
+
     @staticmethod
     def _parse_network(root: ET.Element) -> NetworkData:
         stations = []

@@ -271,3 +271,22 @@ def test_adjust_button_reports_background_failure(monkeypatch, qgis_app):
         "DynAdjust adjustment failed.",
     )
     assert dialog.pushButtonAdjust.isEnabled()
+
+def test_add_layers_results_button_adds_adjusted_layers(monkeypatch, qgis_app):
+    project_file = "C:/data/dynadjust_import/etrs89/etrs89.dnaproj"
+    layer = Mock()
+    layer.name.return_value = "Stations (etrs89 adjusted)"
+    controller = Mock()
+    controller.add_adjustment_result_layers.return_value = ([layer], 0)
+    information = Mock()
+    monkeypatch.setattr(QtWidgets.QMessageBox, "information", information)
+    dialog = dynadjustpluginDialog(controller=controller)
+    dialog.textEditDnaFile.setPlainText(project_file)
+
+    try:
+        dialog.pushButtonAddLayersResults.click()
+    finally:
+        dialog.close()
+
+    controller.add_adjustment_result_layers.assert_called_once_with(project_file)
+    information.assert_called_once()

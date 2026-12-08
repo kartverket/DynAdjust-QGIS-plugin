@@ -34,6 +34,38 @@ def add_stn_msr_layers(
     )
 
 
+def add_adjustment_result_layers(
+    project_file: str | Path,
+    project: QgsProject,
+) -> tuple[list[QgsVectorLayer], int]:
+    project_path = Path(project_file).expanduser().resolve()
+    station_xml = project_path.parent / "{}.simult.adj.stn.xml".format(
+        project_path.stem
+    )
+    measurement_xml = project_path.parent / "{}.simult.adj.msr.xml".format(
+        project_path.stem
+    )
+    missing = [path for path in (station_xml, measurement_xml) if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            "Adjustment results not found; run the adjustment first. "
+            "Missing: {}".format(", ".join(path.name for path in missing))
+        )
+
+    network = DynAdjustXmlService().load_adjustment_results(
+        station_xml,
+        measurement_xml,
+    )
+    return _add_network_layers(
+        measurement_xml,
+        network,
+        project,
+        None,
+        layer_name="{} adjusted".format(project_path.stem),
+        editable=False,
+    )
+
+
 def run_dynadjust_import(
     station_file: str | Path,
     measurement_file: str | Path,
@@ -303,17 +335,20 @@ def _add_network_layers(
     network: NetworkData,
     project: QgsProject,
     error_handler: ErrorHandler | None,
+    layer_name: str | None = None,
+    editable: bool = True,
 ) -> tuple[list[QgsVectorLayer], int]:
     crs = project.crs()
     if not crs.isValid():
         raise ValueError("The current QGIS project has no valid CRS.")
 
+    layer_name = layer_name or measurement_path.stem
     stations_by_name = {station.name: station for station in network.stations}
     station_layer = None
     if network.stations:
         station_layer = StationLayerFactory.create(
             network.stations,
-            "Stations ({})".format(measurement_path.stem),
+            "Stations ({})".format(layer_name),
             crs,
         )
 
@@ -328,7 +363,7 @@ def _add_network_layers(
             stations_by_name,
             station_layer,
             crs,
-            measurement_path.stem,
+            layer_name,
         )
 
     layers = []
@@ -341,7 +376,7 @@ def _add_network_layers(
             "coordinates or measurements."
         )
 
-    if station_layer is not None:
+    if station_layer is not None and editable:
         connect_station_xml_sync(
             station_layer,
             measurement_path,
@@ -350,7 +385,7 @@ def _add_network_layers(
         )
 
     for layer in layers:
-        if not layer.startEditing():
+        if editable and not layer.startEditing():
             raise RuntimeError(
                 "Unable to enable editing for layer {!r}.".format(layer.name())
             )

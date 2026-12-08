@@ -383,7 +383,40 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
 
     def add_layers_results(self):
-        pass
+        project_file = self.textEditDnaFile.toPlainText().strip()
+        if not project_file:
+            QtWidgets.QMessageBox.warning(
+                self,
+                self.tr("No project selected"),
+                self.tr("Select or import a DNA project file first."),
+            )
+            return
+
+        try:
+            layers, skipped_measurements = (
+                self.controller.add_adjustment_result_layers(project_file)
+            )
+        except (OSError, ParseError, ValueError, RuntimeError) as error:
+            QtWidgets.QMessageBox.critical(
+                self,
+                self.tr("Unable to load adjustment results"),
+                str(error),
+            )
+            return
+
+        message = self.tr("Added {} QGIS layer(s):\n{}").format(
+            len(layers),
+            "\n".join(layer.name() for layer in layers),
+        )
+        if skipped_measurements:
+            message += self.tr(
+                "\nSkipped {} measurements with unknown stations."
+            ).format(skipped_measurements)
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("Adjustment results loaded"),
+            message,
+        )
 
     def show_settings_dialog(self):
         if self.active_project_xml is None:
