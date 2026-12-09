@@ -160,6 +160,7 @@ class DynAdjustXmlService:
             attributes = _flatten_measurement_attributes(measurement)
             attributes.pop("first", None)
             attributes.pop("second", None)
+            attributes["ignore"] = "false"
             measurements.append(
                 MeasurementRecord(
                     type_code=(measurement.findtext("Type") or "").strip().upper(),

@@ -196,6 +196,13 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert avs_layer.featureCount() == 3
     assert gps_layer.featureCount() == 1
     assert lvl_layer.featureCount() == 1
+    ignore_index = gps_layer.fields().indexFromName("ignore")
+    assert ignore_index >= 0
+    gps_feature = next(gps_layer.getFeatures())
+    assert gps_feature["ignore"] == "false"
+    assert (
+        gps_layer.defaultValueDefinition(ignore_index).expression() == "'false'"
+    )
     assert all(
         measurement_type.description in avs_layer.name()
         for measurement_type in (

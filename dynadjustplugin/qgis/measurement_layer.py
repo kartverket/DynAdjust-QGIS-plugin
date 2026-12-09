@@ -1,4 +1,5 @@
 from qgis.core import (
+    QgsDefaultValue,
     QgsEditorWidgetSetup,
     QgsFeature,
     QgsGeometry,
@@ -71,6 +72,12 @@ class MeasurementLayerFactory:
                 features,
             )
             load_symbology(layer, "measurements.qml")
+            ignore_index = layer.fields().indexFromName("ignore")
+            if ignore_index >= 0:
+                layer.setDefaultValueDefinition(
+                    ignore_index,
+                    QgsDefaultValue("'false'"),
+                )
             _set_editor_widgets(layer, station_layer)
             layers.append(layer)
         return layers
