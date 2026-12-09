@@ -28,7 +28,10 @@ jobs:
       - name: Run tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python3 -m pytest dynadjustplugin/test -v
+        run: |
+          pwd
+          ls -la . dynadjustplugin
+          python3 -m pytest dynadjustplugin/test -v
 
   build:
     name: "Build"
