@@ -61,6 +61,7 @@ def add_adjustment_result_layers(
         station_xml,
         measurement_xml,
     )
+    existing_station_layer = _find_station_layer(project, project_path.stem)
     return _add_network_layers(
         measurement_xml,
         network,
@@ -71,6 +72,7 @@ def add_adjustment_result_layers(
         ellipses_path=project_path.parent
         / "{}.ellipses.xml".format(project_path.stem),
         group_name=project_path.stem,
+        station_layer_override=existing_station_layer,
     )
 
 
@@ -367,6 +369,7 @@ def _add_network_layers(
     editable: bool = True,
     ellipses_path: Path | None = None,
     group_name: str | None = None,
+    station_layer_override: QgsVectorLayer | None = None,
 ) -> tuple[list[QgsVectorLayer], int]:
     crs = project.crs()
     if not crs.isValid():
@@ -374,13 +377,16 @@ def _add_network_layers(
 
     layer_name = layer_name or measurement_path.stem
     stations_by_name = {station.name: station for station in network.stations}
-    station_layer = None
+    station_layer = station_layer_override
     if network.stations:
-        station_layer = StationLayerFactory.create(
-            network.stations,
-            "Stations ({})".format(layer_name),
-            crs,
-        )
+        if station_layer is None:
+            station_layer = StationLayerFactory.create(
+                network.stations,
+                "Stations ({})".format(layer_name),
+                crs,
+            )
+        else:
+            StationLayerFactory.update_coordinates(station_layer, network.stations)
 
     measurement_layers = []
     if network.measurements:
@@ -442,12 +448,32 @@ def _add_network_layers(
     root = project.layerTreeRoot()
     name = group_name or measurement_path.stem
     group = root.findGroup(name) or root.addGroup(name)
+    group_layer_ids = {node.layerId() for node in group.findLayers()}
     for layer in layers:
         if editable and not layer.startEditing():
             raise RuntimeError(
                 "Unable to enable editing for layer {!r}.".format(layer.name())
             )
-        project.addMapLayer(layer, False)
-        group.addLayer(layer)
+        if project.mapLayer(layer.id()) is None:
+            project.addMapLayer(layer, False)
+        if layer.id() not in group_layer_ids:
+            group.addLayer(layer)
+            group_layer_ids.add(layer.id())
 
     return layers, network.skipped_measurements
+
+
+def _find_station_layer(
+    project: QgsProject,
+    network_name: str,
+) -> QgsVectorLayer | None:
+    group = project.layerTreeRoot().findGroup(network_name)
+    if group is None:
+        return None
+
+    expected_name = "Stations ({})".format(network_name)
+    for node in group.findLayers():
+        layer = node.layer()
+        if layer is not None and layer.name() == expected_name:
+            return layer
+    return None

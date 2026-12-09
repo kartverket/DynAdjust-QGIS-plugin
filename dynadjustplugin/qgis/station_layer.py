@@ -60,6 +60,70 @@ class StationLayerFactory:
         _set_editor_widgets(layer)
         return layer
 
+    @staticmethod
+    def update_coordinates(layer, stations: tuple[StationRecord, ...]) -> None:
+        if not layer.isEditable() and not layer.startEditing():
+            raise RuntimeError(
+                "Unable to enable editing for station layer {!r}.".format(
+                    layer.name()
+                )
+            )
+
+        field_indexes = {
+            field_name: layer.fields().indexFromName(field_name)
+            for field_name in ("name", "x_axis", "y_axis", "height")
+        }
+        if any(index < 0 for index in field_indexes.values()):
+            raise ValueError(
+                "Station layer {!r} is missing coordinate fields.".format(
+                    layer.name()
+                )
+            )
+
+        feature_ids = {
+            feature["name"]: feature.id() for feature in layer.getFeatures()
+        }
+        matched = 0
+        for station in stations:
+            feature_id = feature_ids.get(station.name)
+            if feature_id is None:
+                continue
+            matched += 1
+            for field_name, value in (
+                ("x_axis", station.x_axis),
+                ("y_axis", station.y_axis),
+                ("height", station.height),
+            ):
+                if not layer.changeAttributeValue(
+                    feature_id,
+                    field_indexes[field_name],
+                    value,
+                ):
+                    raise RuntimeError(
+                        "Unable to update {} for station {!r}.".format(
+                            field_name, station.name
+                        )
+                    )
+
+            geometry = QgsGeometry.fromPointXY(
+                QgsPointXY(station.point_x, station.point_y)
+            )
+            if not layer.changeGeometry(feature_id, geometry):
+                raise RuntimeError(
+                    "Unable to update geometry for station {!r}.".format(
+                        station.name
+                    )
+                )
+
+        if not matched:
+            raise ValueError(
+                "No adjusted stations match station layer {!r}.".format(
+                    layer.name()
+                )
+            )
+        layer.updateExtents()
+        layer.triggerRepaint()
+
 
 def _station_constraint_value(value: str) -> str:
     try:

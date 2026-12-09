@@ -20,6 +20,7 @@ from dynadjustplugin.services.dnaproj_conversion_service import (
     DnaProjectConversionService,
 )
 from dynadjustplugin.services.dynadjust_import_service import (
+    add_adjustment_result_layers,
     add_stn_msr_layers,
     run_dynadjust_adjustment,
     run_dynadjust_import,
@@ -211,6 +212,8 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
             MeasurementType.SLOPE_DISTANCE,
         )
     )
+
+
     assert MeasurementType.GNSS_BASELINE.description in gps_layer.name()
     assert MeasurementType.ORTHOMETRIC_HEIGHT_DIFFERENCE.description in lvl_layer.name()
     assert {feature["type"] for feature in avs_layer.getFeatures()} == {"A", "V", "S"}
@@ -417,6 +420,66 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert xml_edited_station["y_axis"] == "26"
     xml_edited_line = next(gps_layer.getFeatures()).geometry().asPolyline()
     assert (xml_edited_line[0].x(), xml_edited_line[0].y()) == (26, 18)
+
+
+def test_adjustment_results_replace_existing_station_coordinates(
+    tmp_path: Path,
+    qgis_app,
+):
+    project = QgsProject()
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
+    measurement_xml = tmp_path / "network.xml"
+    measurement_xml.write_text(
+        """<DnaXmlFormat>
+  <DnaStation><Name>AAA</Name><Constraints>CCC</Constraints><Type>LLH</Type>
+    <StationCoord><Name>AAA-coordinate</Name><XAxis>10</XAxis><YAxis>20</YAxis>
+      <Height>100</Height></StationCoord>
+  </DnaStation>
+</DnaXmlFormat>""",
+        encoding="utf-8",
+    )
+    project_xml = tmp_path / "network.project.xml"
+    project_xml.write_text(
+        """<DnaProject><Section name="Files">
+  <Setting name="stn-msr-file">network.xml</Setting>
+</Section></DnaProject>""",
+        encoding="utf-8",
+    )
+    original_layers, _ = add_stn_msr_layers(project_xml, project)
+    original_station_layer = original_layers[0]
+    project_file = tmp_path / "network.dnaproj"
+    project_file.write_text("", encoding="utf-8")
+    (tmp_path / "network.simult.adj.stn.xml").write_text(
+        """<DnaXmlFormat>
+  <DnaStation><Name>AAA</Name><Constraints>CCC</Constraints><Type>LLH</Type>
+    <StationCoord><Name>AAA-coordinate</Name><XAxis>11</XAxis><YAxis>21</YAxis>
+      <Height>110</Height></StationCoord>
+  </DnaStation>
+</DnaXmlFormat>""",
+        encoding="utf-8",
+    )
+    (tmp_path / "network.simult.adj.msr.xml").write_text(
+        "<DnaXmlFormat />",
+        encoding="utf-8",
+    )
+
+    layers, skipped = add_adjustment_result_layers(project_file, project)
+
+    feature = next(original_station_layer.getFeatures())
+    point = feature.geometry().asPoint()
+    assert (point.x(), point.y()) == (21, 11)
+    assert feature["x_axis"] == "11"
+    assert feature["y_axis"] == "21"
+    assert feature["height"] == "110"
+    assert layers[0] is original_station_layer
+    assert skipped == 0
+    group = project.layerTreeRoot().findGroup("network")
+    assert group is not None
+    assert [
+        node.layer().name()
+        for node in group.findLayers()
+        if node.layer() is not None
+    ] == ["Stations (network)"]
 
 
 @pytest.mark.skip(reason="Deactivated: fails in the GitHub build")
