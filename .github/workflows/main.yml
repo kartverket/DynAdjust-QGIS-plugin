@@ -19,6 +19,9 @@ jobs:
     container: qgis/qgis:stable
 
     steps:
+      - name: Install git
+        run: apt-get update && apt-get install -y git
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -28,10 +31,7 @@ jobs:
       - name: Run tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: |
-          pwd
-          ls -la . dynadjustplugin
-          python3 -m pytest dynadjustplugin/test -v
+        run: python3 -m pytest dynadjustplugin/test -v
 
   build:
     name: "Build"
