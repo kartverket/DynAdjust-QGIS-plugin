@@ -419,7 +419,9 @@ def _add_network_layers(
             error_handler,
         )
 
-    group = project.layerTreeRoot().addGroup(group_name or measurement_path.stem)
+    root = project.layerTreeRoot()
+    name = group_name or measurement_path.stem
+    group = root.findGroup(name) or root.addGroup(name)
     for layer in layers:
         if editable and not layer.startEditing():
             raise RuntimeError(
