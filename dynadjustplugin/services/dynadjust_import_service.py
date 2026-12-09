@@ -70,6 +70,7 @@ def add_adjustment_result_layers(
         editable=False,
         ellipses_path=project_path.parent
         / "{}.ellipses.xml".format(project_path.stem),
+        group_name=project_path.stem,
     )
 
 
@@ -345,6 +346,7 @@ def _add_network_layers(
     layer_name: str | None = None,
     editable: bool = True,
     ellipses_path: Path | None = None,
+    group_name: str | None = None,
 ) -> tuple[list[QgsVectorLayer], int]:
     crs = project.crs()
     if not crs.isValid():
@@ -417,11 +419,13 @@ def _add_network_layers(
             error_handler,
         )
 
+    group = project.layerTreeRoot().addGroup(group_name or measurement_path.stem)
     for layer in layers:
         if editable and not layer.startEditing():
             raise RuntimeError(
                 "Unable to enable editing for layer {!r}.".format(layer.name())
             )
-        project.addMapLayer(layer)
+        project.addMapLayer(layer, False)
+        group.addLayer(layer)
 
     return layers, network.skipped_measurements

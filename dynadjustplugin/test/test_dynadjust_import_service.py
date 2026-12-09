@@ -321,6 +321,9 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert measurement["from_stn"] == "AAA"
     assert measurement["to_stn"] == "BBB"
     assert project.mapLayers()
+    group = project.layerTreeRoot().findGroup(measurement_file.stem)
+    assert group is not None
+    assert {node.layer() for node in group.findLayers()} == set(layers)
 
     xml_changed_station = ET.parse(measurement_file)
     xml_changed_station.find(".//DnaStation[Name='AAA']/StationCoord/XAxis").text = "11"
