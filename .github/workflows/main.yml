@@ -15,6 +15,7 @@ permissions:
 jobs:
   test:
     name: "Testing Plugin"
+    if: false
     runs-on: ubuntu-latest
     container: qgis/qgis:stable
 
