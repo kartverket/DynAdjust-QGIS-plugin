@@ -14,7 +14,7 @@ from dynadjustplugin.qgis.point_cluster_layer import PointClusterLayerFactory
 from dynadjustplugin.qgis.error_ellipse_layer import ErrorEllipseLayerFactory
 from dynadjustplugin.models.error_ellipse import CONFIDENCE_K
 
-ELLIPSE_SCALE = 1000.0
+ELLIPSE_SCALE = 1000000.0
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
 from dynadjustplugin.qgis.station_xml_sync import (
     ErrorHandler,
