@@ -82,7 +82,7 @@ def test_dnaproj_model_serializes_to_project_xml():
     assert root.attrib == {"source": "etrs89.dnaproj"}
     assert root.findtext("./Section/Setting[@name='network-name']") == "etrs89"
     assert root.find("./Section/Setting[@name='geo-file']") is not None
-    assert root.findtext("./Section/Setting[@name='geo-file']") is None
+    assert not root.findtext("./Section/Setting[@name='geo-file']")
 
 
 def test_setting_value_validation():
