@@ -52,6 +52,15 @@ Configure the executable using `DYNADJUST_ADJUST_EXE` (full path) or
 settings edited in the separate generated project XML are not written back to
 that file.
 
+## How to run plugin in debug mode
+
+```Python console in QGIS
+import debugpy
+debugpy.configure(python=r"C:\Program Files\QGIS 4.0.3\bin\python3.exe")
+debugpy.listen(("localhost", 5678))
+debugpy.wait_for_client()
+```
+
 ## Architecture
 
 The current plugin architecture is documented on

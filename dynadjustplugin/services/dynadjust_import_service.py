@@ -166,6 +166,7 @@ def _prepare_imported_project(project_file: Path, xml_file: Path) -> None:
 
     Output settings are only switched on when they already exist in the file.
     """
+    _set_all_measurements_included(xml_file)
     lines = project_file.read_text(encoding="utf-8").splitlines(keepends=True)
     updated: list[str] = []
     replaced_xml = False
@@ -196,6 +197,25 @@ def _prepare_imported_project(project_file: Path, xml_file: Path) -> None:
             )
         updated.append(line)
     project_file.write_text("".join(updated), encoding="utf-8")
+
+
+def _set_all_measurements_included(xml_file: Path) -> None:
+    tree = ET.parse(
+        xml_file,
+        parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)),
+    )
+    for measurement in tree.getroot().findall(".//DnaMeasurement"):
+        ignore = measurement.find("Ignore")
+        if ignore is None:
+            ignore = ET.Element("Ignore")
+            type_element = measurement.find("Type")
+            if type_element is None:
+                measurement.insert(0, ignore)
+            else:
+                index = list(measurement).index(type_element) + 1
+                measurement.insert(index, ignore)
+        ignore.text = "false"
+    tree.write(xml_file, encoding="utf-8", xml_declaration=True)
 
 
 def run_dynadjust_adjustment(project_file: str | Path) -> Path:

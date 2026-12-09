@@ -42,6 +42,28 @@ def _wait_for_point(layer, feature_id, expected_point):
     )
 
 
+def test_prepare_imported_project_sets_ignore_false_for_each_measurement(
+    tmp_path: Path,
+):
+    xml_file = tmp_path / "network.xml"
+    project_file = tmp_path / "network.dnaproj"
+    xml_file.write_text(
+        "<DnaXmlFormat><DnaMeasurement><Type>G</Type><Ignore>true</Ignore>"
+        "</DnaMeasurement><DnaMeasurement><Type>D</Type></DnaMeasurement>"
+        "</DnaXmlFormat>",
+        encoding="utf-8",
+    )
+    project_file.write_text("stn-msr-file network.xml\n", encoding="utf-8")
+
+    dynadjust_import_service._prepare_imported_project(project_file, xml_file)
+
+    ignores = [
+        measurement.findtext("Ignore")
+        for measurement in ET.parse(xml_file).getroot().findall(".//DnaMeasurement")
+    ]
+    assert ignores == ["false", "false"]
+
+
 def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_app):
     measurement_file = tmp_path / "network.xml"
     measurement_file.write_text(
