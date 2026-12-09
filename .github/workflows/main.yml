@@ -13,6 +13,23 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    name: "Test"
+    runs-on: ubuntu-latest
+    container: qgis/qgis:stable
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install test requirements
+        run: python3 -m pip install --break-system-packages pytest pytest-qgis xsdata
+
+      - name: Run tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python3 -m pytest dynadjustplugin/test -v
+
   build:
     name: "Build"
     runs-on: ubuntu-latest
