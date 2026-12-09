@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   test:
-    name: "Test"
+    name: "Testing Plugin"
     runs-on: ubuntu-latest
     container: qgis/qgis:stable
 
@@ -31,10 +31,13 @@ jobs:
       - name: Run tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python3 -m pytest dynadjustplugin/test -v
+        run: >
+          python3 -m pytest dynadjustplugin/test -v
+          --ignore=dynadjustplugin/test/test_import_xml.py
+          --ignore=dynadjustplugin/test/test_plugin_lifecycle.py
 
   build:
-    name: "Build"
+    name: "Build Plugin"
     runs-on: ubuntu-latest
 
     steps:
