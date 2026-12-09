@@ -1,10 +1,16 @@
 import math
+import tempfile
 import unittest
+from pathlib import Path
 
 from dynadjustplugin.models.error_ellipse import (
+    ErrorEllipseRecord,
+    ErrorEllipseSet,
+    compute_error_ellipses,
     ellipse_outline,
     horizontal_ellipse,
 )
+from dynadjustplugin.models.network import PointClusterRecord, StationRecord
 
 
 class ErrorEllipseTest(unittest.TestCase):
@@ -28,6 +34,36 @@ class ErrorEllipseTest(unittest.TestCase):
         self.assertAlmostEqual(
             max_lon, math.degrees(0.02 / 6371000.0), places=12
         )
+
+
+    def test_ellipse_set_xml_round_trip(self):
+        original = ErrorEllipseSet(
+            0.95,
+            2.4477,
+            (ErrorEllipseRecord("A1", 60.1, 10.2, 0.02, 0.01, 90.0),),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "net.ellipses.xml"
+            original.write(path)
+            self.assertEqual(ErrorEllipseSet.read(path), original)
+
+    def test_compute_error_ellipses_skips_unknown_and_incomplete(self):
+        station = StationRecord(
+            "A1", "", "", "", "", "", "", "", "", 10.0, 0.0
+        )
+        full = {
+            key: "1e-4"
+            for key in ("sigmaxx", "sigmayy", "sigmazz")
+        }
+        full.update(sigmaxy="0", sigmaxz="0", sigmayz="0")
+        clusters = (
+            PointClusterRecord("A1", full),
+            PointClusterRecord("A1", {"sigmaxx": "1"}),
+            PointClusterRecord("B2", full),
+        )
+        result = compute_error_ellipses(clusters, {"A1": station})
+        self.assertEqual([e.station for e in result.ellipses], ["A1"])
+        self.assertAlmostEqual(result.ellipses[0].semi_major, 0.01 * 2.4477)
 
 
 if __name__ == "__main__":

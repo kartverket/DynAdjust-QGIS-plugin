@@ -1,5 +1,7 @@
 import math
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from pathlib import Path
 
 # sqrt of the chi-square quantile with 2 degrees of freedom
 CONFIDENCE_K = {0.39: 1.0, 0.95: 2.4477, 0.99: 3.0349}
@@ -77,3 +79,125 @@ def ellipse_outline(
         )
     ring.append(ring[0])
     return ring
+
+
+@dataclass(frozen=True)
+class ErrorEllipseRecord:
+    station: str
+    latitude: float
+    longitude: float
+    semi_major: float
+    semi_minor: float
+    azimuth_deg: float
+
+    def to_element(self) -> ET.Element:
+        element = ET.Element("ErrorEllipse")
+        for tag, value in (
+            ("Station", self.station),
+            ("Latitude", repr(self.latitude)),
+            ("Longitude", repr(self.longitude)),
+            ("SemiMajor", repr(self.semi_major)),
+            ("SemiMinor", repr(self.semi_minor)),
+            ("Azimuth", repr(self.azimuth_deg)),
+        ):
+            ET.SubElement(element, tag).text = value
+        return element
+
+    @classmethod
+    def from_element(cls, element: ET.Element) -> "ErrorEllipseRecord":
+        def text(tag: str) -> str:
+            child = element.find(tag)
+            if child is None or child.text is None:
+                raise ValueError("ErrorEllipse is missing <{}>.".format(tag))
+            return child.text.strip()
+
+        return cls(
+            text("Station"),
+            float(text("Latitude")),
+            float(text("Longitude")),
+            float(text("SemiMajor")),
+            float(text("SemiMinor")),
+            float(text("Azimuth")),
+        )
+
+
+@dataclass(frozen=True)
+class ErrorEllipseSet:
+    """Error ellipses for a network; axes are in metres at the given k."""
+
+    confidence: float
+    k: float
+    ellipses: tuple[ErrorEllipseRecord, ...]
+
+    def to_element(self) -> ET.Element:
+        root = ET.Element(
+            "ErrorEllipses",
+            {"confidence": repr(self.confidence), "k": repr(self.k)},
+        )
+        for ellipse in self.ellipses:
+            root.append(ellipse.to_element())
+        return root
+
+    @classmethod
+    def from_element(cls, root: ET.Element) -> "ErrorEllipseSet":
+        if root.tag != "ErrorEllipses":
+            raise ValueError("Not an ErrorEllipses document.")
+        return cls(
+            float(root.get("confidence", "")),
+            float(root.get("k", "")),
+            tuple(
+                ErrorEllipseRecord.from_element(element)
+                for element in root.findall("ErrorEllipse")
+            ),
+        )
+
+    def write(self, path: str | Path) -> None:
+        root = self.to_element()
+        ET.indent(root)
+        ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+
+    @classmethod
+    def read(cls, path: str | Path) -> "ErrorEllipseSet":
+        return cls.from_element(ET.parse(path).getroot())
+
+
+_COVARIANCE_KEYS = (
+    "sigmaxx",
+    "sigmaxy",
+    "sigmaxz",
+    "sigmayy",
+    "sigmayz",
+    "sigmazz",
+)
+
+
+def compute_error_ellipses(
+    point_clusters,
+    stations_by_name,
+    confidence: float = 0.95,
+) -> ErrorEllipseSet:
+    """Ellipses for point clusters whose station and covariance are known."""
+    k = CONFIDENCE_K[confidence]
+    records = []
+    for cluster in point_clusters:
+        station = stations_by_name.get(cluster.station)
+        if station is None:
+            continue
+        try:
+            covariance = [float(cluster.attributes[key]) for key in _COVARIANCE_KEYS]
+        except (KeyError, ValueError):
+            continue
+        ellipse = horizontal_ellipse(
+            station.point_y, station.point_x, *covariance, k=k
+        )
+        records.append(
+            ErrorEllipseRecord(
+                cluster.station,
+                station.point_y,
+                station.point_x,
+                ellipse.semi_major,
+                ellipse.semi_minor,
+                ellipse.azimuth_deg,
+            )
+        )
+    return ErrorEllipseSet(confidence, k, tuple(records))

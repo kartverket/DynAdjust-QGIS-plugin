@@ -12,9 +12,9 @@ from dynadjustplugin.models.network import NetworkData
 from dynadjustplugin.qgis.measurement_layer import MeasurementLayerFactory
 from dynadjustplugin.qgis.point_cluster_layer import PointClusterLayerFactory
 from dynadjustplugin.qgis.error_ellipse_layer import ErrorEllipseLayerFactory
-from dynadjustplugin.models.error_ellipse import CONFIDENCE_K
+from dynadjustplugin.models.error_ellipse import compute_error_ellipses
 
-ELLIPSE_SCALE = 1000000.0
+ELLIPSE_SCALE = 10000.0
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
 from dynadjustplugin.qgis.station_xml_sync import (
     ErrorHandler,
@@ -68,6 +68,8 @@ def add_adjustment_result_layers(
         None,
         layer_name="{} adjusted".format(project_path.stem),
         editable=False,
+        ellipses_path=project_path.parent
+        / "{}.ellipses.xml".format(project_path.stem),
     )
 
 
@@ -342,6 +344,7 @@ def _add_network_layers(
     error_handler: ErrorHandler | None,
     layer_name: str | None = None,
     editable: bool = True,
+    ellipses_path: Path | None = None,
 ) -> tuple[list[QgsVectorLayer], int]:
     crs = project.crs()
     if not crs.isValid():
@@ -384,18 +387,22 @@ def _add_network_layers(
         )
         if cluster_layer.featureCount():
             layers.append(cluster_layer)
-        ellipse_layer = ErrorEllipseLayerFactory.create(
-            network.point_clusters,
-            stations_by_name,
-            "Error ellipses 95% x{:g} ({})".format(
-                ELLIPSE_SCALE, layer_name
-            ),
-            crs,
-            CONFIDENCE_K[0.95],
-            ELLIPSE_SCALE,
+        ellipse_set = compute_error_ellipses(
+            network.point_clusters, stations_by_name
         )
-        if ellipse_layer.featureCount():
-            layers.append(ellipse_layer)
+        if ellipse_set.ellipses:
+            if ellipses_path is not None:
+                ellipse_set.write(ellipses_path)
+            layers.append(
+                ErrorEllipseLayerFactory.create(
+                    ellipse_set,
+                    "Error ellipses 95% x{:g} ({})".format(
+                        ELLIPSE_SCALE, layer_name
+                    ),
+                    crs,
+                    ELLIPSE_SCALE,
+                )
+            )
     if not layers:
         raise ValueError(
             "The station and measurement XML contains no usable station "
