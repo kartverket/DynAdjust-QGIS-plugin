@@ -11,6 +11,10 @@ from qgis.core import QgsProject, QgsVectorLayer
 from dynadjustplugin.models.network import NetworkData
 from dynadjustplugin.qgis.measurement_layer import MeasurementLayerFactory
 from dynadjustplugin.qgis.point_cluster_layer import PointClusterLayerFactory
+from dynadjustplugin.qgis.error_ellipse_layer import ErrorEllipseLayerFactory
+from dynadjustplugin.models.error_ellipse import CONFIDENCE_K
+
+ELLIPSE_SCALE = 1000.0
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
 from dynadjustplugin.qgis.station_xml_sync import (
     ErrorHandler,
@@ -380,6 +384,18 @@ def _add_network_layers(
         )
         if cluster_layer.featureCount():
             layers.append(cluster_layer)
+        ellipse_layer = ErrorEllipseLayerFactory.create(
+            network.point_clusters,
+            stations_by_name,
+            "Error ellipses 95% x{:g} ({})".format(
+                ELLIPSE_SCALE, layer_name
+            ),
+            crs,
+            CONFIDENCE_K[0.95],
+            ELLIPSE_SCALE,
+        )
+        if ellipse_layer.featureCount():
+            layers.append(ellipse_layer)
     if not layers:
         raise ValueError(
             "The station and measurement XML contains no usable station "
