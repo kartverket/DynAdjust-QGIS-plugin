@@ -19,7 +19,7 @@ from dynadjustplugin.models.height_error import compute_height_errors
 
 ELLIPSE_SCALE = 10000.0
 HEIGHT_ERROR_SCALE = 10000.0
-DEFAULT_CONFIDENCE = 0.95
+DEFAULT_CONFIDENCE_PERCENT = 95.0
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
 from dynadjustplugin.qgis.measurement_xml_sync import (
     connect_measurement_ignore_sync,
@@ -47,12 +47,33 @@ def add_stn_msr_layers(
     )
 
 
+def read_confidence_interval(project_file: str | Path) -> float:
+    """Return the project's ``conf-interval`` setting as a fraction (0.95)."""
+    percent = DEFAULT_CONFIDENCE_PERCENT
+    for line in Path(project_file).read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^\s*conf-interval\s+(\S+)", line)
+        if match is not None:
+            try:
+                percent = float(match.group(1))
+            except ValueError as error:
+                raise ValueError(
+                    "Invalid conf-interval in project: {}".format(match.group(1))
+                ) from error
+            break
+    confidence = percent / 100.0
+    if not 0.0 < confidence < 1.0:
+        raise ValueError(
+            "conf-interval must be between 0 and 100 percent: {:g}".format(percent)
+        )
+    return confidence
+
+
 def add_adjustment_result_layers(
     project_file: str | Path,
     project: QgsProject,
-    confidence: float = DEFAULT_CONFIDENCE,
 ) -> tuple[list[QgsVectorLayer], int]:
     project_path = Path(project_file).expanduser().resolve()
+    confidence = read_confidence_interval(project_path)
     station_xml = project_path.parent / "{}.simult.adj.stn.xml".format(
         project_path.stem
     )
@@ -408,7 +429,7 @@ def _add_network_layers(
     heights_path: Path | None = None,
     group_name: str | None = None,
     station_layer_override: QgsVectorLayer | None = None,
-    confidence: float = DEFAULT_CONFIDENCE,
+    confidence: float = DEFAULT_CONFIDENCE_PERCENT / 100.0,
 ) -> tuple[list[QgsVectorLayer], int]:
     crs = project.crs()
     if not crs.isValid():

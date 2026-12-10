@@ -418,29 +418,6 @@ li.checked::marker { content: &quot;\2612&quot;; }
         <string>Add layers result adjustment...</string>
        </property>
       </widget>
-      <widget class="QLabel" name="labelConfidence">
-       <property name="geometry">
-        <rect>
-         <x>480</x>
-         <y>34</y>
-         <width>110</width>
-         <height>24</height>
-        </rect>
-       </property>
-       <property name="text">
-        <string>Confidence level</string>
-       </property>
-      </widget>
-      <widget class="QComboBox" name="comboBoxConfidence">
-       <property name="geometry">
-        <rect>
-         <x>595</x>
-         <y>30</y>
-         <width>80</width>
-         <height>31</height>
-        </rect>
-       </property>
-      </widget>
      </widget>
     </item>
    </layout>

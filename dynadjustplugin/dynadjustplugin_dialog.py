@@ -120,13 +120,6 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             [reference_frame.value for reference_frame in ReferenceFrameName]
         )
         self.comboBoxRR.setCurrentText(ReferenceFrameName.ETRS89_NOR.value)
-        for confidence in (0.68, 0.90, 0.95, 0.99):
-            self.comboBoxConfidence.addItem(
-                "{:g}%".format(confidence * 100), confidence
-            )
-        self.comboBoxConfidence.setCurrentIndex(
-            self.comboBoxConfidence.findData(0.95)
-        )
         self.controller = (
             controller
             if controller is not None
@@ -438,9 +431,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
 
         try:
             layers, skipped_measurements = (
-                self.controller.add_adjustment_result_layers(
-                    project_file, self.comboBoxConfidence.currentData()
-                )
+                self.controller.add_adjustment_result_layers(project_file)
             )
         except (OSError, ParseError, ValueError, RuntimeError) as error:
             QtWidgets.QMessageBox.critical(

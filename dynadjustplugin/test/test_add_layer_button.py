@@ -295,7 +295,5 @@ def test_add_layers_results_button_adds_adjusted_layers(
     finally:
         dialog.close()
 
-    controller.add_adjustment_result_layers.assert_called_once_with(
-        project_file, 0.95
-    )
+    controller.add_adjustment_result_layers.assert_called_once_with(project_file)
     information.assert_called_once()

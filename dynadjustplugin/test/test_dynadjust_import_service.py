@@ -22,9 +22,19 @@ from dynadjustplugin.services.dnaproj_conversion_service import (
 from dynadjustplugin.services.dynadjust_import_service import (
     add_adjustment_result_layers,
     add_stn_msr_layers,
+    read_confidence_interval,
     run_dynadjust_adjustment,
     run_dynadjust_import,
 )
+
+
+def test_read_confidence_interval_uses_project_setting_as_fraction(tmp_path):
+    project_file = tmp_path / "net.dnaproj"
+    project_file.write_text("[adjust]\nconf-interval 99.0\n", encoding="utf-8")
+    assert read_confidence_interval(project_file) == 0.99
+
+    project_file.write_text("[adjust]\n", encoding="utf-8")
+    assert read_confidence_interval(project_file) == 0.95
 
 
 def _wait_for_point(layer, feature_id, expected_point):
