@@ -211,7 +211,7 @@
                 <Option name="horizontal_anchor_point" value="1" type="QString"/>
                 <Option name="joinstyle" value="bevel" type="QString"/>
                 <Option name="name" value="arrowhead" type="QString"/>
-                <Option name="offset" value="5,0" type="QString"/>
+                <Option name="offset" value="-5,0" type="QString"/>
                 <Option name="offset_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
                 <Option name="offset_unit" value="MM" type="QString"/>
                 <Option name="outline_color" value="0,0,255,255,rgb:0,0,1,1" type="QString"/>
