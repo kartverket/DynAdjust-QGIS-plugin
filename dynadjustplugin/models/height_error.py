@@ -2,11 +2,20 @@ import math
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
+from statistics import NormalDist
 
 from dynadjustplugin.models.error_ellipse import _COVARIANCE_KEYS
 
 # two-sided normal quantiles for a one-dimensional (height) error
 HEIGHT_CONFIDENCE_K = {0.68: 1.0, 0.95: 1.96, 0.99: 2.5758}
+
+
+def height_confidence_k(confidence: float) -> float:
+    if confidence in HEIGHT_CONFIDENCE_K:
+        return HEIGHT_CONFIDENCE_K[confidence]
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("Confidence must be between 0 and 1.")
+    return NormalDist().inv_cdf((1.0 + confidence) / 2.0)
 
 
 def vertical_error(
@@ -117,7 +126,7 @@ def compute_height_errors(
     confidence: float = 0.95,
 ) -> HeightErrorSet:
     """Height errors for point clusters whose station and covariance are known."""
-    k = HEIGHT_CONFIDENCE_K[confidence]
+    k = height_confidence_k(confidence)
     records = []
     for cluster in point_clusters:
         station = stations_by_name.get(cluster.station)

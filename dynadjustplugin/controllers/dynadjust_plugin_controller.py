@@ -51,8 +51,13 @@ class DynAdjustPluginController:
     def add_adjustment_result_layers(
         self,
         project_file: str | Path,
+        confidence: float | None = None,
     ) -> tuple[list[QgsVectorLayer], int]:
-        return add_adjustment_result_layers(project_file, self._project)
+        if confidence is None:
+            return add_adjustment_result_layers(project_file, self._project)
+        return add_adjustment_result_layers(
+            project_file, self._project, confidence
+        )
 
     def run_station_measurement_import(
         self,

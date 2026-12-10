@@ -19,6 +19,7 @@ from dynadjustplugin.models.height_error import compute_height_errors
 
 ELLIPSE_SCALE = 10000.0
 HEIGHT_ERROR_SCALE = 10000.0
+DEFAULT_CONFIDENCE = 0.95
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
 from dynadjustplugin.qgis.measurement_xml_sync import (
     connect_measurement_ignore_sync,
@@ -49,6 +50,7 @@ def add_stn_msr_layers(
 def add_adjustment_result_layers(
     project_file: str | Path,
     project: QgsProject,
+    confidence: float = DEFAULT_CONFIDENCE,
 ) -> tuple[list[QgsVectorLayer], int]:
     project_path = Path(project_file).expanduser().resolve()
     station_xml = project_path.parent / "{}.simult.adj.stn.xml".format(
@@ -82,6 +84,7 @@ def add_adjustment_result_layers(
         / "{}.heights.xml".format(project_path.stem),
         group_name=project_path.stem,
         station_layer_override=existing_station_layer,
+        confidence=confidence,
     )
 
 
@@ -405,6 +408,7 @@ def _add_network_layers(
     heights_path: Path | None = None,
     group_name: str | None = None,
     station_layer_override: QgsVectorLayer | None = None,
+    confidence: float = DEFAULT_CONFIDENCE,
 ) -> tuple[list[QgsVectorLayer], int]:
     crs = project.crs()
     if not crs.isValid():
@@ -451,7 +455,7 @@ def _add_network_layers(
         if cluster_layer.featureCount():
             layers.append(cluster_layer)
         ellipse_set = compute_error_ellipses(
-            network.point_clusters, stations_by_name
+            network.point_clusters, stations_by_name, confidence
         )
         if ellipse_set.ellipses:
             if ellipses_path is not None:
@@ -459,15 +463,15 @@ def _add_network_layers(
             layers.append(
                 ErrorEllipseLayerFactory.create(
                     ellipse_set,
-                    "Error ellipses 95% x{:g} ({})".format(
-                        ELLIPSE_SCALE, layer_name
+                    "Error ellipses {:g}% x{:g} ({})".format(
+                        confidence * 100, ELLIPSE_SCALE, layer_name
                     ),
                     crs,
                     ELLIPSE_SCALE,
                 )
             )
         height_set = compute_height_errors(
-            network.point_clusters, stations_by_name
+            network.point_clusters, stations_by_name, confidence
         )
         if height_set.errors:
             if heights_path is not None:
@@ -475,8 +479,8 @@ def _add_network_layers(
             layers.append(
                 HeightErrorLayerFactory.create(
                     height_set,
-                    "Height errors 95% x{:g} ({})".format(
-                        HEIGHT_ERROR_SCALE, layer_name
+                    "Height errors {:g}% x{:g} ({})".format(
+                        confidence * 100, HEIGHT_ERROR_SCALE, layer_name
                     ),
                     crs,
                     HEIGHT_ERROR_SCALE,
