@@ -318,7 +318,7 @@
             </data_defined_properties>
             <layer id="{3eefdebc-cb18-458b-9a45-fbc9350bd5c5}" locked="0" pass="0" class="SimpleMarker" enabled="1">
               <Option type="Map">
-                <Option name="angle" value="0" type="QString"/>
+                <Option name="angle" value="180" type="QString"/>
                 <Option name="cap_style" value="square" type="QString"/>
                 <Option name="color" value="0,0,255,255,rgb:0,0,1,1" type="QString"/>
                 <Option name="horizontal_anchor_point" value="1" type="QString"/>
