@@ -272,8 +272,10 @@ def test_adjust_button_reports_background_failure(monkeypatch, qgis_app):
     )
     assert dialog.pushButtonAdjust.isEnabled()
 
-def test_add_layers_results_button_adds_adjusted_layers(monkeypatch, qgis_app):
-    project_file = "C:/data/etrs89/etrs89.dnaproj"
+def test_add_layers_results_button_adds_adjusted_layers(
+    monkeypatch, qgis_app, tmp_path
+):
+    project_file = str(tmp_path / "etrs89.dnaproj")
     layer = Mock()
     layer.name.return_value = "Stations (etrs89 adjusted)"
     controller = Mock()
@@ -284,6 +286,11 @@ def test_add_layers_results_button_adds_adjusted_layers(monkeypatch, qgis_app):
     dialog.textEditDnaFile.setPlainText(project_file)
 
     try:
+        assert not dialog.pushButtonAddLayersResults.isEnabled()
+        for kind in ("stn", "msr"):
+            (tmp_path / "etrs89.simult.adj.{}.xml".format(kind)).write_text("")
+        dialog.textEditDnaFile.setPlainText(project_file)
+        assert dialog.pushButtonAddLayersResults.isEnabled()
         dialog.pushButtonAddLayersResults.click()
     finally:
         dialog.close()

@@ -20,6 +20,7 @@
 """
 
 import os
+from pathlib import Path
 from xml.etree.ElementTree import ParseError
 
 from qgis.PyQt import QtCore, QtWidgets, uic
@@ -142,6 +143,10 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self._import_worker = None
         self._adjust_worker = None
         self._wait_cursor_active = False
+        self.textEditDnaFile.textChanged.connect(
+            lambda: self._update_results_enabled(self._is_operation_running())
+        )
+        self._update_results_enabled()
         self.settings_dialog = SettingsDialog(self, self.controller)
         self.settingsButton.clicked.connect(self.show_settings_dialog)
 
@@ -280,12 +285,25 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             self.comboBoxRR,
             self.pushButtonImport,
             self.pushButtonAdjust,
-            self.pushButtonAddLayersResults,
             self.pushButtonAddLayers,
             self.button_box,
         ):
             widget.setEnabled(not busy)
         self._update_import_enabled(busy)
+        self._update_results_enabled(busy)
+
+    def _update_results_enabled(self, busy=False):
+        project_text = self.textEditDnaFile.toPlainText().strip()
+        has_results = False
+        if project_text:
+            project_path = Path(project_text)
+            has_results = all(
+                project_path.with_name(
+                    "{}.simult.adj.{}.xml".format(project_path.stem, kind)
+                ).is_file()
+                for kind in ("stn", "msr")
+            )
+        self.pushButtonAddLayersResults.setEnabled(has_results and not busy)
 
     def _is_operation_running(self):
         return self._import_worker is not None or self._adjust_worker is not None
