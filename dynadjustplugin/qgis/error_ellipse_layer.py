@@ -1,10 +1,4 @@
-from qgis.core import (
-    QgsFeature,
-    QgsFillSymbol,
-    QgsGeometry,
-    QgsPointXY,
-    QgsSingleSymbolRenderer,
-)
+from qgis.core import QgsFeature, QgsGeometry, QgsPointXY
 
 from dynadjustplugin.models.error_ellipse import (
     ErrorEllipse,
@@ -15,6 +9,7 @@ from dynadjustplugin.qgis.layer_factory import (
     create_double_field,
     create_memory_layer,
     create_string_field,
+    load_symbology,
 )
 
 
@@ -63,11 +58,5 @@ class ErrorEllipseLayerFactory:
             ],
             features,
         )
-        layer.setRenderer(
-            QgsSingleSymbolRenderer(
-                QgsFillSymbol.createSimple(
-                    {"style": "no", "outline_color": "red", "outline_width": "0.4"}
-                )
-            )
-        )
+        load_symbology(layer, "error_ellipses.qml")
         return layer

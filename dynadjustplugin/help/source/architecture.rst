@@ -78,8 +78,8 @@ Responsibilities
      - Create QGIS memory layers, configure fields and styles, and synchronize
        station edits with the source XML and measurement geometries.
    * - ``styles/``
-     - Supply QGIS layer styles loaded when station and measurement layers
-       are created.
+     - Supply the QGIS layer styles (``.qml``) loaded when station,
+       measurement, error ellipse and height error layers are created.
    * - ``test/``
      - Contain pytest coverage for plugin lifecycle, dialogs, import and XML
        services, settings, enums, and QGIS integration.

@@ -1,18 +1,13 @@
 import math
 
-from qgis.core import (
-    QgsFeature,
-    QgsGeometry,
-    QgsLineSymbol,
-    QgsPointXY,
-    QgsSingleSymbolRenderer,
-)
+from qgis.core import QgsFeature, QgsGeometry, QgsPointXY
 
 from dynadjustplugin.models.height_error import HeightErrorSet
 from dynadjustplugin.qgis.layer_factory import (
     create_double_field,
     create_memory_layer,
     create_string_field,
+    load_symbology,
 )
 
 _EARTH_RADIUS_M = 6371000.0
@@ -60,7 +55,7 @@ class HeightErrorLayerFactory:
             features.append(feature)
 
         layer = create_memory_layer(
-            "LineString",
+            "MultiLineString",
             name,
             crs,
             [
@@ -71,11 +66,5 @@ class HeightErrorLayerFactory:
             ],
             features,
         )
-        layer.setRenderer(
-            QgsSingleSymbolRenderer(
-                QgsLineSymbol.createSimple(
-                    {"line_color": "green", "line_width": "0.6", "capstyle": "flat"}
-                )
-            )
-        )
+        load_symbology(layer, "height_errors.qml")
         return layer
