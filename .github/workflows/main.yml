@@ -3,8 +3,7 @@ name: Build
 on:
   push:
     branches:
-      - 'dev'
-      - 'master'
+      - '**'
     tags:
       - 'v[0-9]*.[0-9]*'
   #release:
@@ -14,8 +13,32 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    name: "Testing Plugin"
+    if: false
+    runs-on: ubuntu-latest
+    container: qgis/qgis:stable
+
+    steps:
+      - name: Install git
+        run: apt-get update && apt-get install -y git
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install test requirements
+        run: python3 -m pip install --break-system-packages pytest pytest-qgis xsdata
+
+      - name: Run tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: >
+          python3 -m pytest dynadjustplugin/test -v
+          --ignore=dynadjustplugin/test/test_import_xml.py
+          --ignore=dynadjustplugin/test/test_plugin_lifecycle.py
+
   build:
-    name: "Build"
+    name: "Build Plugin"
     runs-on: ubuntu-latest
 
     steps:

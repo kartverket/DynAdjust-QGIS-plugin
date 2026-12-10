@@ -37,7 +37,7 @@ location using `DYNADJUST_IMPORT_EXE` (full executable path) or `DYNADJUST_BIN`
 (containing folder); otherwise the plugin searches its bundled `dynadjust`
 folder and then `PATH`. Restart QGIS after changing environment variables. The
 import creates a `.dnaproj` and a single DynaML XML file under
-`dynadjust_import\<network>` beside the selected station file. The generated
+`<network>` folder beside the selected station file. The generated
 `.dnaproj` is shown in the dialog and converted; **Add Layer** loads its
 associated DynaML XML into QGIS.
 
@@ -51,6 +51,15 @@ Configure the executable using `DYNADJUST_ADJUST_EXE` (full path) or
 `dynadjust` folder and then `PATH`. The adjustment uses the `.dnaproj` file;
 settings edited in the separate generated project XML are not written back to
 that file.
+
+## How to run plugin in debug mode
+
+```Python console in QGIS
+import debugpy
+debugpy.configure(python=r"C:\Program Files\QGIS 4.0.3\bin\python3.exe")
+debugpy.listen(("localhost", 5678))
+debugpy.wait_for_client()
+```
 
 ## Architecture
 

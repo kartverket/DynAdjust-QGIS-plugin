@@ -1,15 +1,25 @@
 """Run DynAdjust commands, load network XML, and create QGIS layers."""
 
 import os
+import re
 import shutil
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from qgis.core import QgsProject, QgsVectorLayer
 
 from dynadjustplugin.models.network import NetworkData
 from dynadjustplugin.qgis.measurement_layer import MeasurementLayerFactory
+from dynadjustplugin.qgis.point_cluster_layer import PointClusterLayerFactory
+from dynadjustplugin.qgis.error_ellipse_layer import ErrorEllipseLayerFactory
+from dynadjustplugin.models.error_ellipse import compute_error_ellipses
+
+ELLIPSE_SCALE = 10000.0
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
+from dynadjustplugin.qgis.measurement_xml_sync import (
+    connect_measurement_ignore_sync,
+)
 from dynadjustplugin.qgis.station_xml_sync import (
     ErrorHandler,
     connect_station_xml_sync,
@@ -33,11 +43,76 @@ def add_stn_msr_layers(
     )
 
 
+def add_adjustment_result_layers(
+    project_file: str | Path,
+    project: QgsProject,
+) -> tuple[list[QgsVectorLayer], int]:
+    project_path = Path(project_file).expanduser().resolve()
+    station_xml = project_path.parent / "{}.simult.adj.stn.xml".format(
+        project_path.stem
+    )
+    measurement_xml = project_path.parent / "{}.simult.adj.msr.xml".format(
+        project_path.stem
+    )
+    missing = [path for path in (station_xml, measurement_xml) if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            "Adjustment results not found; run the adjustment first. "
+            "Missing: {}".format(", ".join(path.name for path in missing))
+        )
+
+    network = DynAdjustXmlService().load_adjustment_results(
+        station_xml,
+        measurement_xml,
+    )
+    existing_station_layer = _find_station_layer(project, project_path.stem)
+    return _add_network_layers(
+        measurement_xml,
+        network,
+        project,
+        None,
+        layer_name="{} adjusted".format(project_path.stem),
+        editable=False,
+        ellipses_path=project_path.parent
+        / "{}.ellipses.xml".format(project_path.stem),
+        group_name=project_path.stem,
+        station_layer_override=existing_station_layer,
+    )
+
+
+def update_stations_from_adjustment(
+    project_file: str | Path,
+    project: QgsProject,
+) -> bool:
+    """Replace the Stations layer coordinates with the adjusted ones.
+
+    Returns False when the project has no Stations layer to update.
+    """
+    project_path = Path(project_file).expanduser().resolve()
+    station_layer = _find_station_layer(project, project_path.stem)
+    if station_layer is None:
+        return False
+
+    station_xml = project_path.parent / "{}.simult.adj.stn.xml".format(
+        project_path.stem
+    )
+    measurement_xml = project_path.parent / "{}.simult.adj.msr.xml".format(
+        project_path.stem
+    )
+    network = DynAdjustXmlService().load_adjustment_results(
+        station_xml,
+        measurement_xml,
+    )
+    StationLayerFactory.update_coordinates(station_layer, network.stations)
+    return True
+
+
 def run_dynadjust_import(
     station_file: str | Path,
     measurement_file: str | Path,
     reference_frame: str,
     network_name: str,
+    geoid_file: str | Path | None = None,
 ) -> Path:
     station_path = Path(station_file).resolve()
     measurement_path = Path(measurement_file).resolve()
@@ -62,12 +137,13 @@ def run_dynadjust_import(
         raise ValueError(
             "The network name must be usable as a file name: {}".format(network_name)
         )
+    geoid_path = Path(geoid_file).resolve() if geoid_file else None
+    if geoid_path is not None and not geoid_path.is_file():
+        raise FileNotFoundError("Geoid file not found: {}".format(geoid_path))
 
     executable = _find_dynadjust_import_executable()
 
-    output_directory = (
-        station_path.parent / "dynadjust_import" / network_name
-    ).resolve()
+    output_directory = (station_path.parent / network_name).resolve()
     output_directory.mkdir(parents=True, exist_ok=True)
     arguments = [
         executable,
@@ -82,6 +158,8 @@ def run_dynadjust_import(
         "-r",
         reference_frame.strip(),
     ]
+    if geoid_path is not None:
+        arguments.extend(["-g", str(geoid_path)])
     _run_dynadjust_command(
         arguments,
         executable,
@@ -103,7 +181,72 @@ def run_dynadjust_import(
                 exported_xml
             )
         )
+    _prepare_imported_project(exported_project, exported_xml)
     return exported_project
+
+
+_ADJUSTMENT_OUTPUT_SETTINGS = (
+    "output-adj-msr",
+    "export-xml-stn-file",
+    "export-xml-msr-file",
+)
+
+
+def _prepare_imported_project(project_file: Path, xml_file: Path) -> None:
+    """Point the project at the exported XML and enable adjustment outputs.
+
+    Output settings are only switched on when they already exist in the file.
+    """
+    _set_all_measurements_included(xml_file)
+    lines = project_file.read_text(encoding="utf-8").splitlines(keepends=True)
+    updated: list[str] = []
+    replaced_xml = False
+    for line in lines:
+        xml_match = re.match(r"^(\s*stn-msr-file\s+)\S.*?(\r?\n?)$", line)
+        if xml_match is not None:
+            if not replaced_xml:
+                updated.append(
+                    "{}{}{}".format(
+                        xml_match.group(1), xml_file.name, xml_match.group(2)
+                    )
+                )
+                replaced_xml = True
+            continue
+
+        setting_match = re.match(r"^(\s*)(\S+)(\s+)(\S+)(.*?)(\r?\n?)$", line)
+        if (
+            setting_match is not None
+            and setting_match.group(2) in _ADJUSTMENT_OUTPUT_SETTINGS
+        ):
+            on_value = "1" if setting_match.group(4) in {"0", "1"} else "yes"
+            line = "{}{}{}{}{}".format(
+                setting_match.group(1),
+                setting_match.group(2),
+                setting_match.group(3),
+                on_value,
+                setting_match.group(6),
+            )
+        updated.append(line)
+    project_file.write_text("".join(updated), encoding="utf-8")
+
+
+def _set_all_measurements_included(xml_file: Path) -> None:
+    tree = ET.parse(
+        xml_file,
+        parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)),
+    )
+    for measurement in tree.getroot().findall(".//DnaMeasurement"):
+        ignore = measurement.find("Ignore")
+        if ignore is None:
+            ignore = ET.Element("Ignore")
+            type_element = measurement.find("Type")
+            if type_element is None:
+                measurement.insert(0, ignore)
+            else:
+                index = list(measurement).index(type_element) + 1
+                measurement.insert(index, ignore)
+        ignore.text = "false"
+    tree.write(xml_file, encoding="utf-8", xml_declaration=True)
 
 
 def run_dynadjust_adjustment(project_file: str | Path) -> Path:
@@ -117,7 +260,13 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
 
     executable = _find_dynadjust_adjust_executable()
     _run_dynadjust_command(
-        [executable, project_path.stem],
+        [
+            executable,
+            project_path.stem,
+            "--output-adj-msr",
+            "--export-xml-stn-file",
+            "--export-xml-msr-file",
+        ],
         executable,
         project_path.parent,
         "adjustment",
@@ -245,19 +394,28 @@ def _add_network_layers(
     network: NetworkData,
     project: QgsProject,
     error_handler: ErrorHandler | None,
+    layer_name: str | None = None,
+    editable: bool = True,
+    ellipses_path: Path | None = None,
+    group_name: str | None = None,
+    station_layer_override: QgsVectorLayer | None = None,
 ) -> tuple[list[QgsVectorLayer], int]:
     crs = project.crs()
     if not crs.isValid():
         raise ValueError("The current QGIS project has no valid CRS.")
 
+    layer_name = layer_name or measurement_path.stem
     stations_by_name = {station.name: station for station in network.stations}
-    station_layer = None
+    station_layer = station_layer_override
     if network.stations:
-        station_layer = StationLayerFactory.create(
-            network.stations,
-            "Stations ({})".format(measurement_path.stem),
-            crs,
-        )
+        if station_layer is None:
+            station_layer = StationLayerFactory.create(
+                network.stations,
+                "Stations ({})".format(layer_name),
+                crs,
+            )
+        else:
+            StationLayerFactory.update_coordinates(station_layer, network.stations)
 
     measurement_layers = []
     if network.measurements:
@@ -270,20 +428,51 @@ def _add_network_layers(
             stations_by_name,
             station_layer,
             crs,
-            measurement_path.stem,
+            layer_name,
         )
 
     layers = []
     if station_layer is not None:
         layers.append(station_layer)
     layers.extend(measurement_layers)
+    if network.point_clusters:
+        cluster_layer = PointClusterLayerFactory.create(
+            network.point_clusters,
+            stations_by_name,
+            "Point clusters ({})".format(layer_name),
+            crs,
+        )
+        if cluster_layer.featureCount():
+            layers.append(cluster_layer)
+        ellipse_set = compute_error_ellipses(
+            network.point_clusters, stations_by_name
+        )
+        if ellipse_set.ellipses:
+            if ellipses_path is not None:
+                ellipse_set.write(ellipses_path)
+            layers.append(
+                ErrorEllipseLayerFactory.create(
+                    ellipse_set,
+                    "Error ellipses 95% x{:g} ({})".format(
+                        ELLIPSE_SCALE, layer_name
+                    ),
+                    crs,
+                    ELLIPSE_SCALE,
+                )
+            )
     if not layers:
         raise ValueError(
             "The station and measurement XML contains no usable station "
             "coordinates or measurements."
         )
 
-    if station_layer is not None:
+    if station_layer is not None and editable:
+        for measurement_layer in measurement_layers:
+            connect_measurement_ignore_sync(
+                measurement_layer,
+                measurement_path,
+                error_handler,
+            )
         connect_station_xml_sync(
             station_layer,
             measurement_path,
@@ -291,11 +480,43 @@ def _add_network_layers(
             error_handler,
         )
 
+    root = project.layerTreeRoot()
+    name = group_name or measurement_path.stem
+    group = root.findGroup(name)
+    if group is None:
+        group = root.insertGroup(0, name)
+    group_layer_ids = {node.layerId() for node in group.findLayers()}
+    insert_position = 0
     for layer in layers:
-        if not layer.startEditing():
+        if editable and not layer.startEditing():
             raise RuntimeError(
                 "Unable to enable editing for layer {!r}.".format(layer.name())
             )
-        project.addMapLayer(layer)
+        if project.mapLayer(layer.id()) is None:
+            project.addMapLayer(layer, False)
+        if layer.id() not in group_layer_ids:
+            if editable:
+                group.addLayer(layer)
+            else:
+                # Result layers are placed in front of the existing layers.
+                group.insertLayer(insert_position, layer)
+                insert_position += 1
+            group_layer_ids.add(layer.id())
 
     return layers, network.skipped_measurements
+
+
+def _find_station_layer(
+    project: QgsProject,
+    network_name: str,
+) -> QgsVectorLayer | None:
+    group = project.layerTreeRoot().findGroup(network_name)
+    if group is None:
+        return None
+
+    expected_name = "Stations ({})".format(network_name)
+    for node in group.findLayers():
+        layer = node.layer()
+        if layer is not None and layer.name() == expected_name:
+            return layer
+    return None

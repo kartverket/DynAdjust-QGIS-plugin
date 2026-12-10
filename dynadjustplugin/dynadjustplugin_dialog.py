@@ -20,6 +20,7 @@
 """
 
 import os
+from pathlib import Path
 from xml.etree.ElementTree import ParseError
 
 from qgis.PyQt import QtCore, QtWidgets, uic
@@ -48,6 +49,7 @@ class _DynAdjustImportWorker(QtCore.QThread):
         measurement_file,
         reference_frame,
         network_name,
+        geoid_file,
         parent=None,
     ):
         super().__init__(parent)
@@ -56,6 +58,7 @@ class _DynAdjustImportWorker(QtCore.QThread):
         self.measurement_file = measurement_file
         self.reference_frame = reference_frame
         self.network_name = network_name
+        self.geoid_file = geoid_file
 
     def run(self):
         try:
@@ -64,9 +67,10 @@ class _DynAdjustImportWorker(QtCore.QThread):
                 self.measurement_file,
                 self.reference_frame,
                 self.network_name,
+                self.geoid_file,
             )
-        except (OSError, ValueError, RuntimeError) as error:
-            self.failed.emit(str(error))
+        except Exception as error:  # noqa: BLE001 - report any failure to the UI
+            self.failed.emit(str(error) or type(error).__name__)
             return
         self.succeeded.emit(output_project)
 
@@ -85,8 +89,8 @@ class _DynAdjustAdjustmentWorker(QtCore.QThread):
             project_file = self.controller.run_dynadjust_adjustment(
                 self.project_file
             )
-        except (OSError, ValueError, RuntimeError) as error:
-            self.failed.emit(str(error))
+        except Exception as error:  # noqa: BLE001 - report any failure to the UI
+            self.failed.emit(str(error) or type(error).__name__)
             return
         self.succeeded.emit(project_file)
 
@@ -132,12 +136,17 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
         self._update_import_enabled()
         self.pushButtonAdjust.clicked.connect(self.run_dynadjust_adjustment)
-        self.pushButtonAddLayers.clicked.connect(self.add_layer)
+        self.pushButtonAddLayers.clicked.connect(self.add_layers_stn_msr)
         self.pushButtonAddLayersResults.clicked.connect(self.add_layers_results)
         self.active_project_xml = None
         self.active_import_inputs = None
         self._import_worker = None
         self._adjust_worker = None
+        self._wait_cursor_active = False
+        self.textEditDnaFile.textChanged.connect(
+            lambda: self._update_results_enabled(self._is_operation_running())
+        )
+        self._update_results_enabled()
         self.settings_dialog = SettingsDialog(self, self.controller)
         self.settingsButton.clicked.connect(self.show_settings_dialog)
 
@@ -159,6 +168,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
 
         reference_frame = self.comboBoxRR.currentText()
         network_name = self.lineEditNetwork.text().strip()
+        geoid_file = self.textEditGeoidFile.toPlainText().strip() or None
         self.active_project_xml = None
         self.active_import_inputs = None
         self.textEditDnaFile.clear()
@@ -169,6 +179,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             measurement_file,
             reference_frame,
             network_name,
+            geoid_file,
             self,
         )
         worker.succeeded.connect(self._finish_station_measurement_import)
@@ -230,10 +241,20 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
 
     def _finish_dynadjust_adjustment(self, project_file):
+        update_error = None
+        try:
+            self.controller.update_stations_from_adjustment(project_file)
+        except Exception as error:  # noqa: BLE001 - adjustment itself succeeded
+            update_error = str(error) or type(error).__name__
+        message = self.tr("Adjustment completed for:\n{}").format(project_file)
+        if update_error:
+            message += "\n\n" + self.tr(
+                "Station coordinates could not be updated:\n{}"
+            ).format(update_error)
         QtWidgets.QMessageBox.information(
             self,
             self.tr("DynAdjust adjustment completed"),
-            self.tr("Adjustment completed for:\n{}").format(project_file),
+            message,
         )
 
     def _show_import_failure(self, message):
@@ -259,6 +280,14 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self._set_operation_busy(False)
 
     def _set_operation_busy(self, busy):
+        if busy and not self._wait_cursor_active:
+            QtWidgets.QApplication.setOverrideCursor(
+                QtCore.Qt.CursorShape.WaitCursor
+            )
+            self._wait_cursor_active = True
+        elif not busy and self._wait_cursor_active:
+            QtWidgets.QApplication.restoreOverrideCursor()
+            self._wait_cursor_active = False
         for widget in (
             self.toolButtonStation,
             self.toolButtonMeasure,
@@ -266,12 +295,25 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             self.comboBoxRR,
             self.pushButtonImport,
             self.pushButtonAdjust,
-            self.pushButtonAddLayersResults,
             self.pushButtonAddLayers,
             self.button_box,
         ):
             widget.setEnabled(not busy)
         self._update_import_enabled(busy)
+        self._update_results_enabled(busy)
+
+    def _update_results_enabled(self, busy=False):
+        project_text = self.textEditDnaFile.toPlainText().strip()
+        has_results = False
+        if project_text:
+            project_path = Path(project_text)
+            has_results = all(
+                project_path.with_name(
+                    "{}.simult.adj.{}.xml".format(project_path.stem, kind)
+                ).is_file()
+                for kind in ("stn", "msr")
+            )
+        self.pushButtonAddLayersResults.setEnabled(has_results and not busy)
 
     def _is_operation_running(self):
         return self._import_worker is not None or self._adjust_worker is not None
@@ -301,7 +343,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
 
 
-    def add_layer(self):
+    def add_layers_stn_msr(self):
         station_file = self.textEditStationFile.toPlainText().strip()
         measurement_file = self.textEditMeasureFile.toPlainText().strip()
         if self.active_import_inputs is not None:
@@ -378,7 +420,40 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
 
     def add_layers_results(self):
-        pass
+        project_file = self.textEditDnaFile.toPlainText().strip()
+        if not project_file:
+            QtWidgets.QMessageBox.warning(
+                self,
+                self.tr("No project selected"),
+                self.tr("Select or import a DNA project file first."),
+            )
+            return
+
+        try:
+            layers, skipped_measurements = (
+                self.controller.add_adjustment_result_layers(project_file)
+            )
+        except (OSError, ParseError, ValueError, RuntimeError) as error:
+            QtWidgets.QMessageBox.critical(
+                self,
+                self.tr("Unable to load adjustment results"),
+                str(error),
+            )
+            return
+
+        message = self.tr("Added {} QGIS layer(s):\n{}").format(
+            len(layers),
+            "\n".join(layer.name() for layer in layers),
+        )
+        if skipped_measurements:
+            message += self.tr(
+                "\nSkipped {} measurements with unknown stations."
+            ).format(skipped_measurements)
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("Adjustment results loaded"),
+            message,
+        )
 
     def show_settings_dialog(self):
         if self.active_project_xml is None:

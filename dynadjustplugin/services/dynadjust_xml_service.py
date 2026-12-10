@@ -1,11 +1,13 @@
 """Read station and measurement records from a DynAdjust XML file."""
 
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from pathlib import Path
 
 from dynadjustplugin.models.network import (
     MeasurementRecord,
     NetworkData,
+    PointClusterRecord,
     StationRecord,
 )
 
@@ -62,6 +64,50 @@ class DynAdjustXmlService:
         )
         return measurement_path, self._parse_network(tree.getroot())
 
+    def load_adjustment_results(
+        self,
+        station_xml_file: str | Path,
+        measurement_xml_file: str | Path,
+    ) -> NetworkData:
+        """Combine adjusted station and measurement XML files into one network."""
+        root = ET.parse(Path(station_xml_file)).getroot()
+        measurement_root = ET.parse(Path(measurement_xml_file)).getroot()
+        point_clusters = self._parse_point_clusters(measurement_root)
+        cluster_measurements = sum(
+            1
+            for measurement in measurement_root.findall(".//DnaMeasurement")
+            if (measurement.findtext("Type") or "").strip().upper() == "Y"
+        )
+        root.extend(list(measurement_root))
+        network = self._parse_network(root)
+        return replace(
+            network,
+            skipped_measurements=max(
+                network.skipped_measurements - cluster_measurements, 0
+            ),
+            point_clusters=point_clusters,
+        )
+
+    @staticmethod
+    def _parse_point_clusters(root: ET.Element) -> tuple[PointClusterRecord, ...]:
+        """Read estimated coordinates and uncertainties from type Y clusters."""
+        clusters = []
+        for measurement in root.findall(".//DnaMeasurement"):
+            if (measurement.findtext("Type") or "").strip().upper() != "Y":
+                continue
+            station = ""
+            for child in measurement:
+                if child.tag == "First":
+                    station = (child.text or "").strip()
+                elif child.tag == "Clusterpoint" and station:
+                    attributes = {
+                        element.tag.lower(): (element.text or "").strip()
+                        for element in child
+                        if len(element) == 0
+                    }
+                    clusters.append(PointClusterRecord(station, attributes))
+        return tuple(clusters)
+
     @staticmethod
     def _parse_network(root: ET.Element) -> NetworkData:
         stations = []
@@ -114,6 +160,7 @@ class DynAdjustXmlService:
             attributes = _flatten_measurement_attributes(measurement)
             attributes.pop("first", None)
             attributes.pop("second", None)
+            attributes["ignore"] = "false"
             measurements.append(
                 MeasurementRecord(
                     type_code=(measurement.findtext("Type") or "").strip().upper(),

@@ -17,6 +17,12 @@ def create_string_field(name: str) -> QgsField:
     return QgsField(name, QVariant.String)
 
 
+def create_double_field(name: str) -> QgsField:
+    if Qgis.QGIS_VERSION_INT >= 33800:
+        return QgsField(name, QMetaType.Type.Double)
+    return QgsField(name, QVariant.Double)
+
+
 def create_memory_layer(
     geometry_type: str,
     name: str,

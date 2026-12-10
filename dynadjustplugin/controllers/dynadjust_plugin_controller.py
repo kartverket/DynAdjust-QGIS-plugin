@@ -10,9 +10,11 @@ from dynadjustplugin.services.dnaproj_conversion_service import (
     DnaProjectConversionService,
 )
 from dynadjustplugin.services.dynadjust_import_service import (
+    add_adjustment_result_layers,
     add_stn_msr_layers,
     run_dynadjust_adjustment,
     run_dynadjust_import,
+    update_stations_from_adjustment,
 )
 from dynadjustplugin.services.project_settings_service import (
     InvalidProjectSettingsError,
@@ -46,22 +48,33 @@ class DynAdjustPluginController:
             self._error_handler,
         )
 
+    def add_adjustment_result_layers(
+        self,
+        project_file: str | Path,
+    ) -> tuple[list[QgsVectorLayer], int]:
+        return add_adjustment_result_layers(project_file, self._project)
+
     def run_station_measurement_import(
         self,
         station_file: str | Path,
         measurement_file: str | Path,
         reference_frame: str,
         network_name: str,
+        geoid_file: str | Path | None = None,
     ) -> Path:
         return run_dynadjust_import(
             station_file,
             measurement_file,
             reference_frame,
             network_name,
+            geoid_file,
         )
 
     def run_dynadjust_adjustment(self, project_file: str | Path) -> Path:
         return run_dynadjust_adjustment(project_file)
+
+    def update_stations_from_adjustment(self, project_file: str | Path) -> bool:
+        return update_stations_from_adjustment(project_file, self._project)
 
     def load_project_settings(self, xml_file: str | Path) -> DnaProject:
         return self._settings_service.load(xml_file)
