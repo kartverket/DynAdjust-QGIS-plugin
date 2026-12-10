@@ -13,9 +13,12 @@ from dynadjustplugin.models.network import NetworkData
 from dynadjustplugin.qgis.measurement_layer import MeasurementLayerFactory
 from dynadjustplugin.qgis.point_cluster_layer import PointClusterLayerFactory
 from dynadjustplugin.qgis.error_ellipse_layer import ErrorEllipseLayerFactory
+from dynadjustplugin.qgis.height_error_layer import HeightErrorLayerFactory
 from dynadjustplugin.models.error_ellipse import compute_error_ellipses
+from dynadjustplugin.models.height_error import compute_height_errors
 
 ELLIPSE_SCALE = 10000.0
+HEIGHT_ERROR_SCALE = 10000.0
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
 from dynadjustplugin.qgis.measurement_xml_sync import (
     connect_measurement_ignore_sync,
@@ -75,6 +78,8 @@ def add_adjustment_result_layers(
         editable=False,
         ellipses_path=project_path.parent
         / "{}.ellipses.xml".format(project_path.stem),
+        heights_path=project_path.parent
+        / "{}.heights.xml".format(project_path.stem),
         group_name=project_path.stem,
         station_layer_override=existing_station_layer,
     )
@@ -397,6 +402,7 @@ def _add_network_layers(
     layer_name: str | None = None,
     editable: bool = True,
     ellipses_path: Path | None = None,
+    heights_path: Path | None = None,
     group_name: str | None = None,
     station_layer_override: QgsVectorLayer | None = None,
 ) -> tuple[list[QgsVectorLayer], int]:
@@ -458,6 +464,22 @@ def _add_network_layers(
                     ),
                     crs,
                     ELLIPSE_SCALE,
+                )
+            )
+        height_set = compute_height_errors(
+            network.point_clusters, stations_by_name
+        )
+        if height_set.errors:
+            if heights_path is not None:
+                height_set.write(heights_path)
+            layers.append(
+                HeightErrorLayerFactory.create(
+                    height_set,
+                    "Height errors 95% x{:g} ({})".format(
+                        HEIGHT_ERROR_SCALE, layer_name
+                    ),
+                    crs,
+                    HEIGHT_ERROR_SCALE,
                 )
             )
     if not layers:
