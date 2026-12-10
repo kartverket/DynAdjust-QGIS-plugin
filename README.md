@@ -37,7 +37,7 @@ location using `DYNADJUST_IMPORT_EXE` (full executable path) or `DYNADJUST_BIN`
 (containing folder); otherwise the plugin searches its bundled `dynadjust`
 folder and then `PATH`. Restart QGIS after changing environment variables. The
 import creates a `.dnaproj` and a single DynaML XML file under
-`dynadjust_import\<network>` beside the selected station file. The generated
+`<network>` folder beside the selected station file. The generated
 `.dnaproj` is shown in the dialog and converted; **Add Layer** loads its
 associated DynaML XML into QGIS.
 

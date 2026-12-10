@@ -1,4 +1,10 @@
-from qgis.core import QgsFeature, QgsGeometry, QgsPointXY
+from qgis.core import (
+    QgsFeature,
+    QgsFillSymbol,
+    QgsGeometry,
+    QgsPointXY,
+    QgsSingleSymbolRenderer,
+)
 
 from dynadjustplugin.models.error_ellipse import (
     ErrorEllipse,
@@ -43,7 +49,7 @@ class ErrorEllipseLayerFactory:
             )
             features.append(feature)
 
-        return create_memory_layer(
+        layer = create_memory_layer(
             "Polygon",
             name,
             crs,
@@ -57,3 +63,11 @@ class ErrorEllipseLayerFactory:
             ],
             features,
         )
+        layer.setRenderer(
+            QgsSingleSymbolRenderer(
+                QgsFillSymbol.createSimple(
+                    {"style": "no", "outline_color": "red", "outline_width": "0.4"}
+                )
+            )
+        )
+        return layer

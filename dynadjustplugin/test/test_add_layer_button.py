@@ -54,8 +54,8 @@ def test_import_button_converts_generated_project_for_add_layer(
 ):
     station_file = "C:/data/etrs89.stn"
     measurement_file = "C:/data/etrs89.msr"
-    output_project = "C:/data/dynadjust_import/etrs89/etrs89.dnaproj"
-    project_xml = "C:/data/dynadjust_import/etrs89/etrs89.project.xml"
+    output_project = "C:/data/etrs89/etrs89.dnaproj"
+    project_xml = "C:/data/etrs89/etrs89.project.xml"
     layer = Mock()
     layer.name.return_value = "Stations"
     controller = Mock()
@@ -103,8 +103,8 @@ def test_import_button_runs_dynadjust_without_blocking_dialog(
 ):
     station_file = "C:/data/etrs89.stn"
     measurement_file = "C:/data/etrs89.msr"
-    output_project = "C:/data/dynadjust_import/etrs89/etrs89.dnaproj"
-    project_xml = "C:/data/dynadjust_import/etrs89/etrs89.project.xml"
+    output_project = "C:/data/etrs89/etrs89.dnaproj"
+    project_xml = "C:/data/etrs89/etrs89.project.xml"
     import_started = Event()
     allow_import_to_finish = Event()
 
@@ -188,7 +188,7 @@ def test_adjust_button_runs_the_selected_project_in_a_worker(
     monkeypatch,
     qgis_app,
 ):
-    project_file = "C:/data/dynadjust_import/etrs89/etrs89.dnaproj"
+    project_file = "C:/data/etrs89/etrs89.dnaproj"
     adjustment_started = Event()
     allow_adjustment_to_finish = Event()
 
@@ -273,7 +273,7 @@ def test_adjust_button_reports_background_failure(monkeypatch, qgis_app):
     assert dialog.pushButtonAdjust.isEnabled()
 
 def test_add_layers_results_button_adds_adjusted_layers(monkeypatch, qgis_app):
-    project_file = "C:/data/dynadjust_import/etrs89/etrs89.dnaproj"
+    project_file = "C:/data/etrs89/etrs89.dnaproj"
     layer = Mock()
     layer.name.return_value = "Stations (etrs89 adjusted)"
     controller = Mock()

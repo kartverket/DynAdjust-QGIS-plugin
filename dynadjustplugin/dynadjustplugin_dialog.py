@@ -68,8 +68,8 @@ class _DynAdjustImportWorker(QtCore.QThread):
                 self.network_name,
                 self.geoid_file,
             )
-        except (OSError, ValueError, RuntimeError) as error:
-            self.failed.emit(str(error))
+        except Exception as error:  # noqa: BLE001 - report any failure to the UI
+            self.failed.emit(str(error) or type(error).__name__)
             return
         self.succeeded.emit(output_project)
 
@@ -88,8 +88,8 @@ class _DynAdjustAdjustmentWorker(QtCore.QThread):
             project_file = self.controller.run_dynadjust_adjustment(
                 self.project_file
             )
-        except (OSError, ValueError, RuntimeError) as error:
-            self.failed.emit(str(error))
+        except Exception as error:  # noqa: BLE001 - report any failure to the UI
+            self.failed.emit(str(error) or type(error).__name__)
             return
         self.succeeded.emit(project_file)
 
@@ -141,6 +141,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self.active_import_inputs = None
         self._import_worker = None
         self._adjust_worker = None
+        self._wait_cursor_active = False
         self.settings_dialog = SettingsDialog(self, self.controller)
         self.settingsButton.clicked.connect(self.show_settings_dialog)
 
@@ -264,6 +265,14 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self._set_operation_busy(False)
 
     def _set_operation_busy(self, busy):
+        if busy and not self._wait_cursor_active:
+            QtWidgets.QApplication.setOverrideCursor(
+                QtCore.Qt.CursorShape.WaitCursor
+            )
+            self._wait_cursor_active = True
+        elif not busy and self._wait_cursor_active:
+            QtWidgets.QApplication.restoreOverrideCursor()
+            self._wait_cursor_active = False
         for widget in (
             self.toolButtonStation,
             self.toolButtonMeasure,

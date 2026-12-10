@@ -123,7 +123,7 @@ is not an asynchronous subprocess API.
 
 The import service checks ``DYNADJUST_IMPORT_EXE``, ``DYNADJUST_BIN``, the
 plugin's ``dynadjust`` directory, and ``PATH`` when locating the executable.
-The output directory is ``dynadjust_import/<network>`` beside the selected
+The output directory is ``<network>`` beside the selected
 station file. The service verifies that the expected ``.dnaproj`` and DynaML
 ``.xml`` files exist before reporting success.
 

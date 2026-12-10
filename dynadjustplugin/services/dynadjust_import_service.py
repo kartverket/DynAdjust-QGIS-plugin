@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from qgis.core import QgsProject, QgsVectorLayer
@@ -16,6 +17,9 @@ from dynadjustplugin.models.error_ellipse import compute_error_ellipses
 
 ELLIPSE_SCALE = 10000.0
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
+from dynadjustplugin.qgis.measurement_xml_sync import (
+    connect_measurement_ignore_sync,
+)
 from dynadjustplugin.qgis.station_xml_sync import (
     ErrorHandler,
     connect_station_xml_sync,
@@ -112,9 +116,7 @@ def run_dynadjust_import(
 
     executable = _find_dynadjust_import_executable()
 
-    output_directory = (
-        station_path.parent / "dynadjust_import" / network_name
-    ).resolve()
+    output_directory = (station_path.parent / network_name).resolve()
     output_directory.mkdir(parents=True, exist_ok=True)
     arguments = [
         executable,
@@ -438,6 +440,12 @@ def _add_network_layers(
         )
 
     if station_layer is not None and editable:
+        for measurement_layer in measurement_layers:
+            connect_measurement_ignore_sync(
+                measurement_layer,
+                measurement_path,
+                error_handler,
+            )
         connect_station_xml_sync(
             station_layer,
             measurement_path,
@@ -447,8 +455,11 @@ def _add_network_layers(
 
     root = project.layerTreeRoot()
     name = group_name or measurement_path.stem
-    group = root.findGroup(name) or root.addGroup(name)
+    group = root.findGroup(name)
+    if group is None:
+        group = root.insertGroup(0, name)
     group_layer_ids = {node.layerId() for node in group.findLayers()}
+    insert_position = 0
     for layer in layers:
         if editable and not layer.startEditing():
             raise RuntimeError(
@@ -457,7 +468,12 @@ def _add_network_layers(
         if project.mapLayer(layer.id()) is None:
             project.addMapLayer(layer, False)
         if layer.id() not in group_layer_ids:
-            group.addLayer(layer)
+            if editable:
+                group.addLayer(layer)
+            else:
+                # Result layers are placed in front of the existing layers.
+                group.insertLayer(insert_position, layer)
+                insert_position += 1
             group_layer_ids.add(layer.id())
 
     return layers, network.skipped_measurements

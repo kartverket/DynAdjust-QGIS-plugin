@@ -78,6 +78,13 @@ class MeasurementLayerFactory:
                     ignore_index,
                     QgsDefaultValue("'false'"),
                 )
+                layer.setEditorWidgetSetup(
+                    ignore_index,
+                    QgsEditorWidgetSetup(
+                        "ValueMap",
+                        {"map": {"no": "false", "yes": "true"}},
+                    ),
+                )
             _set_editor_widgets(layer, station_layer)
             layers.append(layer)
         return layers

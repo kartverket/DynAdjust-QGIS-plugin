@@ -204,6 +204,9 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert (
         gps_layer.defaultValueDefinition(ignore_index).expression() == "'false'"
     )
+    ignore_widget = gps_layer.editorWidgetSetup(ignore_index)
+    assert ignore_widget.type() == "ValueMap"
+    assert ignore_widget.config()["map"] == {"no": "false", "yes": "true"}
     assert all(
         measurement_type.description in avs_layer.name()
         for measurement_type in (
@@ -492,7 +495,7 @@ def test_run_dynadjust_import_returns_project_used_to_load_export(
     measurement_file = tmp_path / "etrs89.msr"
     station_file.write_text("", encoding="utf-8")
     measurement_file.write_text("", encoding="utf-8")
-    output_directory = tmp_path / "dynadjust_import" / "etrs89"
+    output_directory = tmp_path.resolve() / "etrs89"
     executable_directory = tmp_path / "dynadjust-bin"
     executable_directory.mkdir()
     executable = executable_directory / "import.exe"
