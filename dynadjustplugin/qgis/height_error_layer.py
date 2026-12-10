@@ -16,23 +16,41 @@ from dynadjustplugin.qgis.layer_factory import (
 )
 
 _EARTH_RADIUS_M = 6371000.0
+# half width of the end caps relative to the half length of the line
+_CAP_RATIO = 0.25
 
 
 class HeightErrorLayerFactory:
     @staticmethod
     def create(error_set: HeightErrorSet, name: str, crs, scale: float):
-        """Vertical lines through each station, +/- the scaled height error."""
+        """Vertical lines through each station, +/- the scaled height error.
+
+        Short horizontal caps mark the top and bottom of each line.
+        """
         features = []
         for record in error_set.errors:
             half_length = math.degrees(
                 record.height_error * scale / _EARTH_RADIUS_M
             )
+            cap_half_width = (
+                half_length * _CAP_RATIO
+                / max(math.cos(math.radians(record.latitude)), 1e-9)
+            )
+            lon, lat = record.longitude, record.latitude
+            bottom, top = lat - half_length, lat + half_length
             feature = QgsFeature()
             feature.setGeometry(
-                QgsGeometry.fromPolylineXY(
+                QgsGeometry.fromMultiPolylineXY(
                     [
-                        QgsPointXY(record.longitude, record.latitude - half_length),
-                        QgsPointXY(record.longitude, record.latitude + half_length),
+                        [QgsPointXY(lon, bottom), QgsPointXY(lon, top)],
+                        [
+                            QgsPointXY(lon - cap_half_width, top),
+                            QgsPointXY(lon + cap_half_width, top),
+                        ],
+                        [
+                            QgsPointXY(lon - cap_half_width, bottom),
+                            QgsPointXY(lon + cap_half_width, bottom),
+                        ],
                     ]
                 )
             )
