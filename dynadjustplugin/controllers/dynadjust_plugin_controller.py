@@ -14,6 +14,7 @@ from dynadjustplugin.services.dynadjust_import_service import (
     add_stn_msr_layers,
     run_dynadjust_adjustment,
     run_dynadjust_import,
+    update_stations_from_adjustment,
 )
 from dynadjustplugin.services.project_settings_service import (
     InvalidProjectSettingsError,
@@ -71,6 +72,9 @@ class DynAdjustPluginController:
 
     def run_dynadjust_adjustment(self, project_file: str | Path) -> Path:
         return run_dynadjust_adjustment(project_file)
+
+    def update_stations_from_adjustment(self, project_file: str | Path) -> bool:
+        return update_stations_from_adjustment(project_file, self._project)
 
     def load_project_settings(self, xml_file: str | Path) -> DnaProject:
         return self._settings_service.load(xml_file)

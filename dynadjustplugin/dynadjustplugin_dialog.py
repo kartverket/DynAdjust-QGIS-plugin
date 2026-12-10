@@ -241,10 +241,20 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         )
 
     def _finish_dynadjust_adjustment(self, project_file):
+        update_error = None
+        try:
+            self.controller.update_stations_from_adjustment(project_file)
+        except Exception as error:  # noqa: BLE001 - adjustment itself succeeded
+            update_error = str(error) or type(error).__name__
+        message = self.tr("Adjustment completed for:\n{}").format(project_file)
+        if update_error:
+            message += "\n\n" + self.tr(
+                "Station coordinates could not be updated:\n{}"
+            ).format(update_error)
         QtWidgets.QMessageBox.information(
             self,
             self.tr("DynAdjust adjustment completed"),
-            self.tr("Adjustment completed for:\n{}").format(project_file),
+            message,
         )
 
     def _show_import_failure(self, message):

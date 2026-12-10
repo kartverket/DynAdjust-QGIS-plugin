@@ -80,6 +80,33 @@ def add_adjustment_result_layers(
     )
 
 
+def update_stations_from_adjustment(
+    project_file: str | Path,
+    project: QgsProject,
+) -> bool:
+    """Replace the Stations layer coordinates with the adjusted ones.
+
+    Returns False when the project has no Stations layer to update.
+    """
+    project_path = Path(project_file).expanduser().resolve()
+    station_layer = _find_station_layer(project, project_path.stem)
+    if station_layer is None:
+        return False
+
+    station_xml = project_path.parent / "{}.simult.adj.stn.xml".format(
+        project_path.stem
+    )
+    measurement_xml = project_path.parent / "{}.simult.adj.msr.xml".format(
+        project_path.stem
+    )
+    network = DynAdjustXmlService().load_adjustment_results(
+        station_xml,
+        measurement_xml,
+    )
+    StationLayerFactory.update_coordinates(station_layer, network.stations)
+    return True
+
+
 def run_dynadjust_import(
     station_file: str | Path,
     measurement_file: str | Path,
