@@ -1,12 +1,13 @@
+import math
+
 from qgis.core import (
     QgsFeature,
-    QgsFillSymbol,
     QgsGeometry,
+    QgsLineSymbol,
     QgsPointXY,
     QgsSingleSymbolRenderer,
 )
 
-from dynadjustplugin.models.error_ellipse import ErrorEllipse, ellipse_outline
 from dynadjustplugin.models.height_error import HeightErrorSet
 from dynadjustplugin.qgis.layer_factory import (
     create_double_field,
@@ -14,23 +15,25 @@ from dynadjustplugin.qgis.layer_factory import (
     create_string_field,
 )
 
+_EARTH_RADIUS_M = 6371000.0
+
 
 class HeightErrorLayerFactory:
     @staticmethod
     def create(error_set: HeightErrorSet, name: str, crs, scale: float):
-        """Circles whose radius is the scaled height error of each station."""
+        """Vertical lines through each station, +/- the scaled height error."""
         features = []
         for record in error_set.errors:
-            ring = ellipse_outline(
-                record.latitude,
-                record.longitude,
-                ErrorEllipse(record.height_error, record.height_error, 0.0),
-                scale,
+            half_length = math.degrees(
+                record.height_error * scale / _EARTH_RADIUS_M
             )
             feature = QgsFeature()
             feature.setGeometry(
-                QgsGeometry.fromPolygonXY(
-                    [[QgsPointXY(lon, lat) for lon, lat in ring]]
+                QgsGeometry.fromPolylineXY(
+                    [
+                        QgsPointXY(record.longitude, record.latitude - half_length),
+                        QgsPointXY(record.longitude, record.latitude + half_length),
+                    ]
                 )
             )
             feature.setAttributes(
@@ -39,7 +42,7 @@ class HeightErrorLayerFactory:
             features.append(feature)
 
         layer = create_memory_layer(
-            "Polygon",
+            "LineString",
             name,
             crs,
             [
@@ -52,12 +55,8 @@ class HeightErrorLayerFactory:
         )
         layer.setRenderer(
             QgsSingleSymbolRenderer(
-                QgsFillSymbol.createSimple(
-                    {
-                        "style": "no",
-                        "outline_color": "green",
-                        "outline_width": "0.4",
-                    }
+                QgsLineSymbol.createSimple(
+                    {"line_color": "green", "line_width": "0.6", "capstyle": "flat"}
                 )
             )
         )
