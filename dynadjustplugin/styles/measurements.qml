@@ -51,7 +51,13 @@
           <data_defined_properties>
             <Option type="Map">
               <Option name="name" value="" type="QString"/>
-              <Option name="properties"/>
+              <Option name="properties" type="Map">
+                <Option name="outlineColor" type="Map">
+                  <Option name="active" value="true" type="bool"/>
+                  <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                  <Option name="type" value="3" type="int"/>
+                </Option>
+              </Option>
               <Option name="type" value="collection" type="QString"/>
             </Option>
           </data_defined_properties>
@@ -65,13 +71,13 @@
             <Option name="interval_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="interval_unit" value="MM" type="QString"/>
             <Option name="offset" value="0" type="QString"/>
-            <Option name="offset_along_line" value="0" type="QString"/>
+            <Option name="offset_along_line" value="15" type="QString"/>
             <Option name="offset_along_line_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="offset_along_line_unit" value="MM" type="QString"/>
             <Option name="offset_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="offset_unit" value="MM" type="QString"/>
             <Option name="place_on_every_part" value="true" type="bool"/>
-            <Option name="placements" value="CentralPoint" type="QString"/>
+            <Option name="placements" value="FirstVertex" type="QString"/>
             <Option name="ring_filter" value="0" type="QString"/>
             <Option name="rotate" value="1" type="QString"/>
           </Option>
@@ -115,7 +121,18 @@
               <data_defined_properties>
                 <Option type="Map">
                   <Option name="name" value="" type="QString"/>
-                  <Option name="properties"/>
+                  <Option name="properties" type="Map">
+                    <Option name="fillColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                    <Option name="outlineColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                  </Option>
                   <Option name="type" value="collection" type="QString"/>
                 </Option>
               </data_defined_properties>
@@ -164,7 +181,13 @@
           <data_defined_properties>
             <Option type="Map">
               <Option name="name" value="" type="QString"/>
-              <Option name="properties"/>
+              <Option name="properties" type="Map">
+                <Option name="outlineColor" type="Map">
+                  <Option name="active" value="true" type="bool"/>
+                  <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                  <Option name="type" value="3" type="int"/>
+                </Option>
+              </Option>
               <Option name="type" value="collection" type="QString"/>
             </Option>
           </data_defined_properties>
@@ -178,13 +201,13 @@
             <Option name="interval_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="interval_unit" value="MM" type="QString"/>
             <Option name="offset" value="0" type="QString"/>
-            <Option name="offset_along_line" value="0" type="QString"/>
+            <Option name="offset_along_line" value="15" type="QString"/>
             <Option name="offset_along_line_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="offset_along_line_unit" value="MM" type="QString"/>
             <Option name="offset_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="offset_unit" value="MM" type="QString"/>
             <Option name="place_on_every_part" value="true" type="bool"/>
-            <Option name="placements" value="CentralPoint" type="QString"/>
+            <Option name="placements" value="FirstVertex" type="QString"/>
             <Option name="ring_filter" value="0" type="QString"/>
             <Option name="rotate" value="1" type="QString"/>
           </Option>
@@ -228,7 +251,18 @@
               <data_defined_properties>
                 <Option type="Map">
                   <Option name="name" value="" type="QString"/>
-                  <Option name="properties"/>
+                  <Option name="properties" type="Map">
+                    <Option name="fillColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                    <Option name="outlineColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                  </Option>
                   <Option name="type" value="collection" type="QString"/>
                 </Option>
               </data_defined_properties>
@@ -277,7 +311,13 @@
           <data_defined_properties>
             <Option type="Map">
               <Option name="name" value="" type="QString"/>
-              <Option name="properties"/>
+              <Option name="properties" type="Map">
+                <Option name="outlineColor" type="Map">
+                  <Option name="active" value="true" type="bool"/>
+                  <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                  <Option name="type" value="3" type="int"/>
+                </Option>
+              </Option>
               <Option name="type" value="collection" type="QString"/>
             </Option>
           </data_defined_properties>
@@ -291,13 +331,13 @@
             <Option name="interval_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="interval_unit" value="MM" type="QString"/>
             <Option name="offset" value="0" type="QString"/>
-            <Option name="offset_along_line" value="0" type="QString"/>
+            <Option name="offset_along_line" value="12" type="QString"/>
             <Option name="offset_along_line_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="offset_along_line_unit" value="MM" type="QString"/>
             <Option name="offset_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="offset_unit" value="MM" type="QString"/>
             <Option name="place_on_every_part" value="true" type="bool"/>
-            <Option name="placements" value="CentralPoint" type="QString"/>
+            <Option name="placements" value="FirstVertex" type="QString"/>
             <Option name="ring_filter" value="0" type="QString"/>
             <Option name="rotate" value="1" type="QString"/>
           </Option>
@@ -341,7 +381,18 @@
               <data_defined_properties>
                 <Option type="Map">
                   <Option name="name" value="" type="QString"/>
-                  <Option name="properties"/>
+                  <Option name="properties" type="Map">
+                    <Option name="fillColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                    <Option name="outlineColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                  </Option>
                   <Option name="type" value="collection" type="QString"/>
                 </Option>
               </data_defined_properties>
@@ -390,7 +441,13 @@
           <data_defined_properties>
             <Option type="Map">
               <Option name="name" value="" type="QString"/>
-              <Option name="properties"/>
+              <Option name="properties" type="Map">
+                <Option name="outlineColor" type="Map">
+                  <Option name="active" value="true" type="bool"/>
+                  <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                  <Option name="type" value="3" type="int"/>
+                </Option>
+              </Option>
               <Option name="type" value="collection" type="QString"/>
             </Option>
           </data_defined_properties>
@@ -404,13 +461,13 @@
             <Option name="interval_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="interval_unit" value="MM" type="QString"/>
             <Option name="offset" value="0" type="QString"/>
-            <Option name="offset_along_line" value="0" type="QString"/>
+            <Option name="offset_along_line" value="12" type="QString"/>
             <Option name="offset_along_line_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="offset_along_line_unit" value="MM" type="QString"/>
             <Option name="offset_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="offset_unit" value="MM" type="QString"/>
             <Option name="place_on_every_part" value="true" type="bool"/>
-            <Option name="placements" value="CentralPoint" type="QString"/>
+            <Option name="placements" value="FirstVertex" type="QString"/>
             <Option name="ring_filter" value="0" type="QString"/>
             <Option name="rotate" value="1" type="QString"/>
           </Option>
@@ -454,7 +511,18 @@
               <data_defined_properties>
                 <Option type="Map">
                   <Option name="name" value="" type="QString"/>
-                  <Option name="properties"/>
+                  <Option name="properties" type="Map">
+                    <Option name="fillColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                    <Option name="outlineColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                  </Option>
                   <Option name="type" value="collection" type="QString"/>
                 </Option>
               </data_defined_properties>
@@ -483,7 +551,7 @@
             <Option name="draw_inside_polygon" value="0" type="QString"/>
             <Option name="joinstyle" value="bevel" type="QString"/>
             <Option name="line_color" value="255,0,0,255,rgb:1,0,0,1" type="QString"/>
-            <Option name="line_style" value="dash" type="QString"/>
+            <Option name="line_style" value="solid" type="QString"/>
             <Option name="line_width" value="0.2" type="QString"/>
             <Option name="line_width_unit" value="MM" type="QString"/>
             <Option name="offset" value="0" type="QString"/>
@@ -503,7 +571,13 @@
           <data_defined_properties>
             <Option type="Map">
               <Option name="name" value="" type="QString"/>
-              <Option name="properties"/>
+              <Option name="properties" type="Map">
+                <Option name="outlineColor" type="Map">
+                  <Option name="active" value="true" type="bool"/>
+                  <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                  <Option name="type" value="3" type="int"/>
+                </Option>
+              </Option>
               <Option name="type" value="collection" type="QString"/>
             </Option>
           </data_defined_properties>
@@ -567,7 +641,18 @@
               <data_defined_properties>
                 <Option type="Map">
                   <Option name="name" value="" type="QString"/>
-                  <Option name="properties"/>
+                  <Option name="properties" type="Map">
+                    <Option name="fillColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                    <Option name="outlineColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                  </Option>
                   <Option name="type" value="collection" type="QString"/>
                 </Option>
               </data_defined_properties>
@@ -616,7 +701,13 @@
           <data_defined_properties>
             <Option type="Map">
               <Option name="name" value="" type="QString"/>
-              <Option name="properties"/>
+              <Option name="properties" type="Map">
+                <Option name="outlineColor" type="Map">
+                  <Option name="active" value="true" type="bool"/>
+                  <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                  <Option name="type" value="3" type="int"/>
+                </Option>
+              </Option>
               <Option name="type" value="collection" type="QString"/>
             </Option>
           </data_defined_properties>
@@ -654,7 +745,13 @@
           <data_defined_properties>
             <Option type="Map">
               <Option name="name" value="" type="QString"/>
-              <Option name="properties"/>
+              <Option name="properties" type="Map">
+                <Option name="outlineColor" type="Map">
+                  <Option name="active" value="true" type="bool"/>
+                  <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                  <Option name="type" value="3" type="int"/>
+                </Option>
+              </Option>
               <Option name="type" value="collection" type="QString"/>
             </Option>
           </data_defined_properties>
@@ -718,7 +815,18 @@
               <data_defined_properties>
                 <Option type="Map">
                   <Option name="name" value="" type="QString"/>
-                  <Option name="properties"/>
+                  <Option name="properties" type="Map">
+                    <Option name="fillColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                    <Option name="outlineColor" type="Map">
+                      <Option name="active" value="true" type="bool"/>
+                      <Option name="expression" value="CASE WHEN &quot;ignore&quot; = 'true' THEN '128,128,128,128' END" type="QString"/>
+                      <Option name="type" value="3" type="int"/>
+                    </Option>
+                  </Option>
                   <Option name="type" value="collection" type="QString"/>
                 </Option>
               </data_defined_properties>

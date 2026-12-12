@@ -14,6 +14,10 @@ from dynadjustplugin.qgis.measurement_layer import MeasurementLayerFactory
 from dynadjustplugin.qgis.point_cluster_layer import PointClusterLayerFactory
 from dynadjustplugin.qgis.error_ellipse_layer import ErrorEllipseLayerFactory
 from dynadjustplugin.qgis.height_error_layer import HeightErrorLayerFactory
+from dynadjustplugin.models.adjustment_results import parse_adjustment_listing
+from dynadjustplugin.qgis.adjustment_result_layer import (
+    AdjustmentResultLayerFactory,
+)
 from dynadjustplugin.models.error_ellipse import compute_error_ellipses
 from dynadjustplugin.models.height_error import compute_height_errors
 
@@ -109,6 +113,38 @@ def add_adjustment_result_layers(
     )
 
 
+def add_adjustment_listing_layers(
+    project_file: str | Path,
+    project: QgsProject,
+) -> list[QgsVectorLayer]:
+    """Store the ``.simult.adj`` results as XML and add them as layers."""
+    project_path = Path(project_file).expanduser().resolve()
+    listing = project_path.parent / "{}.simult.adj".format(project_path.stem)
+    if not listing.is_file():
+        raise FileNotFoundError("Adjustment listing not found: {}".format(listing))
+
+    results = parse_adjustment_listing(listing)
+    results.write(project_path.parent / "{}.results.xml".format(project_path.stem))
+
+    crs = project.crs()
+    layers = [
+        AdjustmentResultLayerFactory.create_measurements(
+            results, "Adjusted measurements ({})".format(project_path.stem), crs
+        ),
+        AdjustmentResultLayerFactory.create_coordinates(
+            results, "Adjusted coordinates ({})".format(project_path.stem), crs
+        ),
+    ]
+    root = project.layerTreeRoot()
+    group = root.findGroup(project_path.stem)
+    if group is None:
+        group = root.insertGroup(0, project_path.stem)
+    for position, layer in enumerate(layers):
+        project.addMapLayer(layer, False)
+        group.insertLayer(position, layer)
+    return layers
+
+
 def update_stations_from_adjustment(
     project_file: str | Path,
     project: QgsProject,
@@ -176,6 +212,7 @@ def run_dynadjust_import(
     output_directory.mkdir(parents=True, exist_ok=True)
     arguments = [
         executable,
+        "--quiet",
         "--export-xml-files",
         "--single-xml-file",
         "--output-folder",
@@ -210,7 +247,7 @@ def run_dynadjust_import(
                 exported_xml
             )
         )
-    _prepare_imported_project(exported_project, exported_xml)
+    _prepare_imported_project(exported_project, exported_xml, geoid_path)
     return exported_project
 
 
@@ -221,16 +258,30 @@ _ADJUSTMENT_OUTPUT_SETTINGS = (
 )
 
 
-def _prepare_imported_project(project_file: Path, xml_file: Path) -> None:
+def _prepare_imported_project(
+    project_file: Path,
+    xml_file: Path,
+    geoid_file: Path | None = None,
+) -> None:
     """Point the project at the exported XML and enable adjustment outputs.
 
     Output settings are only switched on when they already exist in the file.
+    A supplied geoid file is recorded as the project's ``ntv2-file``.
     """
     _set_all_measurements_included(xml_file)
     lines = project_file.read_text(encoding="utf-8").splitlines(keepends=True)
     updated: list[str] = []
     replaced_xml = False
+    replaced_geoid = False
     for line in lines:
+        if geoid_file is not None and re.match(r"^\s*ntv2-file\s", line):
+            if not replaced_geoid:
+                newline = "\r\n" if line.endswith("\r\n") else "\n"
+                updated.append(
+                    "{:<35}{}{}".format("ntv2-file", geoid_file, newline)
+                )
+                replaced_geoid = True
+            continue
         xml_match = re.match(r"^(\s*stn-msr-file\s+)\S.*?(\r?\n?)$", line)
         if xml_match is not None:
             if not replaced_xml:
@@ -256,6 +307,10 @@ def _prepare_imported_project(project_file: Path, xml_file: Path) -> None:
                 setting_match.group(6),
             )
         updated.append(line)
+    if geoid_file is not None and not replaced_geoid:
+        if updated and not updated[-1].endswith("\n"):
+            updated[-1] += "\n"
+        updated.append("{:<35}{}\n".format("ntv2-file", geoid_file))
     project_file.write_text("".join(updated), encoding="utf-8")
 
 
@@ -287,11 +342,28 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
             "DynAdjust project file not found: {}".format(project_path)
         )
 
+    geoid_file = _read_project_geoid_file(project_path)
+    if geoid_file is not None:
+        geoid_executable = _find_dynadjust_geoid_executable()
+        _run_dynadjust_command(
+            [
+                geoid_executable,
+                project_path.stem,
+                "--quiet",
+                "-g",
+                str(geoid_file),
+            ],
+            geoid_executable,
+            project_path.parent,
+            "geoid",
+        )
+
     executable = _find_dynadjust_adjust_executable()
     _run_dynadjust_command(
         [
             executable,
             project_path.stem,
+            "--quiet",
             "--output-adj-msr",
             "--export-xml-stn-file",
             "--export-xml-msr-file",
@@ -301,6 +373,28 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
         "adjustment",
     )
     return project_path
+
+
+def _read_project_geoid_file(project_file: Path) -> Path | None:
+    """The project's ``ntv2-file`` when it names an existing .gsb file."""
+    for line in project_file.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^\s*ntv2-file\s+(\S.*?)\s*$", line)
+        if match is None:
+            continue
+        geoid_path = Path(match.group(1))
+        if not geoid_path.is_absolute():
+            geoid_path = project_file.parent / geoid_path
+        if geoid_path.suffix.lower() == ".gsb" and geoid_path.is_file():
+            return geoid_path.resolve()
+    return None
+
+
+def _find_dynadjust_geoid_executable() -> str:
+    executable_name = "geoid.exe" if os.name == "nt" else "geoid"
+    return _find_dynadjust_executable(
+        executable_name,
+        "DYNADJUST_GEOID_EXE",
+    )
 
 
 def _find_dynadjust_import_executable() -> str:

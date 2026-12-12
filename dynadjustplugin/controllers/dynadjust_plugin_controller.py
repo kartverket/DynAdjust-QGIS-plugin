@@ -10,6 +10,7 @@ from dynadjustplugin.services.dnaproj_conversion_service import (
     DnaProjectConversionService,
 )
 from dynadjustplugin.services.dynadjust_import_service import (
+    add_adjustment_listing_layers,
     add_adjustment_result_layers,
     add_stn_msr_layers,
     run_dynadjust_adjustment,
@@ -72,6 +73,11 @@ class DynAdjustPluginController:
 
     def run_dynadjust_adjustment(self, project_file: str | Path) -> Path:
         return run_dynadjust_adjustment(project_file)
+
+    def add_adjustment_listing_layers(
+        self, project_file: str | Path
+    ) -> list[QgsVectorLayer]:
+        return add_adjustment_listing_layers(project_file, self._project)
 
     def update_stations_from_adjustment(self, project_file: str | Path) -> bool:
         return update_stations_from_adjustment(project_file, self._project)

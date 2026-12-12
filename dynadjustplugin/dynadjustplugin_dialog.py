@@ -20,6 +20,7 @@
 """
 
 import os
+from contextlib import contextmanager
 from pathlib import Path
 from xml.etree.ElementTree import ParseError
 
@@ -246,7 +247,17 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             self.controller.update_stations_from_adjustment(project_file)
         except Exception as error:  # noqa: BLE001 - adjustment itself succeeded
             update_error = str(error) or type(error).__name__
+        listing_error = None
+        try:
+            with self._busy_cursor():
+                self.controller.add_adjustment_listing_layers(project_file)
+        except Exception as error:  # noqa: BLE001 - adjustment itself succeeded
+            listing_error = str(error) or type(error).__name__
         message = self.tr("Adjustment completed for:\n{}").format(project_file)
+        if listing_error:
+            message += "\n\n" + self.tr(
+                "Adjustment result layers could not be created:\n{}"
+            ).format(listing_error)
         if update_error:
             message += "\n\n" + self.tr(
                 "Station coordinates could not be updated:\n{}"
@@ -278,6 +289,16 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
     def _on_adjust_worker_finished(self):
         self._adjust_worker = None
         self._set_operation_busy(False)
+
+    @contextmanager
+    def _busy_cursor(self):
+        """Show the wait cursor around blocking work on the GUI thread."""
+        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
+        QtWidgets.QApplication.processEvents()
+        try:
+            yield
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
 
     def _set_operation_busy(self, busy):
         if busy and not self._wait_cursor_active:
@@ -392,11 +413,12 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             return
 
         try:
-            layers, skipped_measurements = (
-                self.controller.add_station_measurement_layers(
-                    self.active_project_xml
+            with self._busy_cursor():
+                layers, skipped_measurements = (
+                    self.controller.add_station_measurement_layers(
+                        self.active_project_xml
+                    )
                 )
-            )
         except (OSError, ParseError, ValueError, RuntimeError) as error:
             QtWidgets.QMessageBox.critical(
                 self,
@@ -430,9 +452,10 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             return
 
         try:
-            layers, skipped_measurements = (
-                self.controller.add_adjustment_result_layers(project_file)
-            )
+            with self._busy_cursor():
+                layers, skipped_measurements = (
+                    self.controller.add_adjustment_result_layers(project_file)
+                )
         except (OSError, ParseError, ValueError, RuntimeError) as error:
             QtWidgets.QMessageBox.critical(
                 self,

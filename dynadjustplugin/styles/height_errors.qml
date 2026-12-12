@@ -14,9 +14,9 @@
           <Option type="Map">
             <Option name="capstyle" value="flat" type="QString"/>
             <Option name="joinstyle" value="bevel" type="QString"/>
-            <Option name="line_color" value="0,128,0,255,rgb:0,0.50196078431372548,0,1" type="QString"/>
+            <Option name="line_color" value="0,0,139,255,rgb:0,0,0.54509803921568623,1" type="QString"/>
             <Option name="line_style" value="solid" type="QString"/>
-            <Option name="line_width" value="0.6" type="QString"/>
+            <Option name="line_width" value="0.3" type="QString"/>
             <Option name="line_width_unit" value="MM" type="QString"/>
             <Option name="offset" value="0" type="QString"/>
             <Option name="offset_unit" value="MM" type="QString"/>

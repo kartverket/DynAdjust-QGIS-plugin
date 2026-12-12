@@ -79,7 +79,10 @@ Responsibilities
        station edits with the source XML and measurement geometries.
    * - ``styles/``
      - Supply the QGIS layer styles (``.qml``) loaded when station,
-       measurement, error ellipse and height error layers are created.
+       measurement, error ellipse, height error and adjustment result layers
+       are created. After an adjustment, ``<network>.simult.adj`` is parsed,
+       saved as ``<network>.results.xml`` and added as adjusted coordinate and
+       measurement layers.
    * - ``test/``
      - Contain pytest coverage for plugin lifecycle, dialogs, import and XML
        services, settings, enums, and QGIS integration.
