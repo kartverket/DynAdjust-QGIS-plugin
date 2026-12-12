@@ -4,10 +4,50 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Callable
 
-from qgis.core import Qgis, QgsGeometry, QgsMessageLog, QgsPointXY, QgsVectorLayer
+from qgis.core import (
+    NULL,
+    Qgis,
+    QgsGeometry,
+    QgsMessageLog,
+    QgsPointXY,
+    QgsVectorLayer,
+)
 from qgis.PyQt.QtCore import QFileSystemWatcher, QTimer
 
 ErrorHandler = Callable[[str, str], None]
+
+# layer field -> path of the XML element below DnaStation
+_STATION_FIELD_PATHS = {
+    "constraints": "Constraints",
+    "type": "Type",
+    "description": "Description",
+    "coord_name": "StationCoord/Name",
+    "x_axis": "StationCoord/XAxis",
+    "y_axis": "StationCoord/YAxis",
+    "height": "StationCoord/Height",
+    "hemisphere_zone": "StationCoord/HemisphereZone",
+}
+
+
+def _attribute_text(value) -> str:
+    if value is None or value == NULL:
+        return ""
+    return str(value).strip()
+
+
+def _set_station_text(station: ET.Element, path: str, text: str) -> None:
+    element = station.find(path)
+    if element is None:
+        if not text:
+            return
+        parent = station
+        parts = path.split("/")
+        for part in parts[:-1]:
+            parent = parent.find(part)
+            if parent is None:
+                raise ValueError("Station XML has no <{}> element.".format(part))
+        element = ET.SubElement(parent, parts[-1])
+    element.text = text
 
 
 def connect_station_xml_sync(
@@ -75,6 +115,43 @@ def connect_station_xml_sync(
                 changed_station_names,
             )
         except (ET.ParseError, OSError, RuntimeError, ValueError) as error:
+            report_error("Unable to update station XML", error)
+
+    def update_attributes_xml(_layer_id, changed_values):
+        changes = {}
+        for feature_id, values in changed_values.items():
+            station_name = station_names_by_feature.get(feature_id)
+            field_values = {
+                layer.fields().at(index).name(): _attribute_text(value)
+                for index, value in values.items()
+            }
+            field_values = {
+                name: text
+                for name, text in field_values.items()
+                if name in _STATION_FIELD_PATHS
+            }
+            if station_name is not None and field_values:
+                changes[station_name] = field_values
+        if not changes:
+            return
+        try:
+            latest_tree = _parse_xml(xml_path)
+            stations = {
+                _station_name(station): station
+                for station in latest_tree.findall(".//DnaStation")
+            }
+            for station_name, field_values in changes.items():
+                station = stations.get(station_name)
+                if station is None:
+                    raise ValueError(
+                        "Station {!r} was not found in the XML file.".format(
+                            station_name
+                        )
+                    )
+                for field_name, text in field_values.items():
+                    _set_station_text(station, _STATION_FIELD_PATHS[field_name], text)
+            _write_xml_atomically(latest_tree, xml_path)
+        except (ET.ParseError, OSError, ValueError) as error:
             report_error("Unable to update station XML", error)
 
     def update_geometry_from_attributes(feature_id, field_index, _value):
@@ -255,6 +332,7 @@ def connect_station_xml_sync(
     watcher.directoryChanged.connect(lambda _path: reload_timer.start())
 
     layer.committedGeometriesChanges.connect(update_xml)
+    layer.committedAttributeValuesChanges.connect(update_attributes_xml)
     layer.attributeValueChanged.connect(update_geometry_from_attributes)
     layer.geometryChanged.connect(update_measurements_for_geometry)
     layer.afterRollBack.connect(refresh_measurements_after_rollback)

@@ -26,7 +26,7 @@ HEIGHT_ERROR_SCALE = 10000.0
 DEFAULT_CONFIDENCE_PERCENT = 95.0
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
 from dynadjustplugin.qgis.measurement_xml_sync import (
-    connect_measurement_ignore_sync,
+    connect_measurement_xml_sync,
 )
 from dynadjustplugin.qgis.station_xml_sync import (
     ErrorHandler,
@@ -609,7 +609,7 @@ def _add_network_layers(
 
     if station_layer is not None and editable:
         for measurement_layer in measurement_layers:
-            connect_measurement_ignore_sync(
+            connect_measurement_xml_sync(
                 measurement_layer,
                 measurement_path,
                 error_handler,
