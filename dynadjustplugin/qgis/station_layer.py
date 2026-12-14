@@ -3,6 +3,7 @@ from qgis.core import (
     QgsEditorWidgetSetup,
     QgsFeature,
     QgsGeometry,
+    QgsMapLayer,
     QgsPointXY,
 )
 
@@ -55,7 +56,11 @@ class StationLayerFactory:
             features.append(feature)
 
         layer = create_memory_layer("Point", name, crs, fields, features)
-        load_symbology(layer, "station_points.qml")
+        load_symbology(
+            layer,
+            "station_points.qml",
+            QgsMapLayer.Symbology | QgsMapLayer.Labeling,
+        )
         _set_station_constraint_labels(layer)
         _set_editor_widgets(layer)
         return layer

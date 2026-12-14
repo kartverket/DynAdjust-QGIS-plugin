@@ -46,12 +46,16 @@ def create_memory_layer(
     return layer
 
 
-def load_symbology(layer: QgsVectorLayer, style_filename: str) -> None:
+def load_symbology(
+    layer: QgsVectorLayer,
+    style_filename: str,
+    categories=QgsMapLayer.Symbology,
+) -> None:
     style_path = Path(__file__).parent.parent / "styles" / style_filename
     message, loaded = layer.loadNamedStyle(
         str(style_path),
         False,
-        QgsMapLayer.Symbology,
+        categories,
     )
     if not loaded:
         raise RuntimeError(
