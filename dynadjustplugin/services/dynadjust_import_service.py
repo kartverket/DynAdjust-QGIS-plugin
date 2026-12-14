@@ -154,6 +154,7 @@ def add_adjustment_outlier_layers(
     group = root.findGroup(project_path.stem)
     if group is None:
         group = root.insertGroup(0, project_path.stem)
+    _remove_layers_named(project, group, layer.name())
     project.addMapLayer(layer, False)
     group.insertLayer(0, layer)
     return [layer]
@@ -640,6 +641,9 @@ def _add_network_layers(
     group = root.findGroup(name)
     if group is None:
         group = root.insertGroup(0, name)
+    for layer in layers:
+        if project.mapLayer(layer.id()) is None:
+            _remove_layers_named(project, group, layer.name())
     group_layer_ids = {node.layerId() for node in group.findLayers()}
     insert_position = 0
     for layer in layers:
@@ -659,6 +663,14 @@ def _add_network_layers(
             group_layer_ids.add(layer.id())
 
     return layers, network.skipped_measurements
+
+
+def _remove_layers_named(project: QgsProject, group, name: str) -> None:
+    """Remove layers in the group with this name so a new one replaces them."""
+    for node in group.findLayers():
+        existing = node.layer()
+        if existing is not None and existing.name() == name:
+            project.removeMapLayer(existing.id())
 
 
 def _find_station_layer(
