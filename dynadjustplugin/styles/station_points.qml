@@ -2,9 +2,9 @@
 <qgis version="3.44.5-Solothurn" styleCategories="Symbology|Labeling">
   <labeling type="simple">
     <settings calloutType="simple">
-      <text-style fieldName="name" fontSize="9" fontSizeUnit="Point" textColor="0,0,0,255,rgb:0,0,0,1" fontFamily="" namedStyle="" isExpression="0" textOpacity="1" multilineHeight="1" fontWeight="50" fontItalic="0" fontUnderline="0" fontStrikeout="0" blendMode="0" previewBkgrdColor="255,255,255,255,rgb:1,1,1,1"/>
+      <text-style fieldName="name" fontSize="8" fontSizeUnit="Point" textColor="0,0,0,255,rgb:0,0,0,1" fontFamily="" namedStyle="" isExpression="0" textOpacity="1" multilineHeight="1" fontWeight="50" fontItalic="0" fontUnderline="0" fontStrikeout="0" blendMode="0" previewBkgrdColor="255,255,255,255,rgb:1,1,1,1"/>
       <text-buffer bufferDraw="1" bufferSize="1" bufferSizeUnits="MM" bufferColor="255,255,255,255,rgb:1,1,1,1" bufferOpacity="1" bufferBlendMode="0" bufferJoinStyle="128" bufferNoFill="1"/>
-      <placement placement="1" dist="1.5" distUnits="MM" overrunDistance="0" overrunDistanceUnit="MM" quadOffset="4" xOffset="0" yOffset="0" offsetUnits="MM" offsetType="0" rotationAngle="0" priority="5" repeatDistance="0" repeatDistanceUnits="MM" preserveRotation="1" maxCurvedCharAngleIn="25" maxCurvedCharAngleOut="-25" polygonPlacementFlags="2" geometryGeneratorEnabled="0" geometryGeneratorType="PointGeometry" geometryGenerator="" layerType="PointGeometry"/>
+      <placement placement="1" dist="6" distUnits="MM" overrunDistance="0" overrunDistanceUnit="MM" quadOffset="4" xOffset="0" yOffset="0" offsetUnits="MM" offsetType="0" rotationAngle="0" priority="5" repeatDistance="0" repeatDistanceUnits="MM" preserveRotation="1" maxCurvedCharAngleIn="25" maxCurvedCharAngleOut="-25" polygonPlacementFlags="2" geometryGeneratorEnabled="0" geometryGeneratorType="PointGeometry" geometryGenerator="" layerType="PointGeometry"/>
       <rendering scaleVisibility="0" scaleMin="0" scaleMax="0" fontMinPixelSize="3" fontMaxPixelSize="10000" fontLimitPixelSize="0" labelPerPart="0" mergeLines="0" limitNumLabels="0" maxNumLabels="2000" obstacle="1" obstacleFactor="1" obstacleType="1" upsidedownLabels="0" zIndex="0" drawLabels="1" minFeatureSize="0" displayAll="0"/>
     </settings>
   </labeling>
