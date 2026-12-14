@@ -20,6 +20,7 @@
 """
 
 import os
+from contextlib import contextmanager
 from pathlib import Path
 from xml.etree.ElementTree import ParseError
 
@@ -138,6 +139,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self.pushButtonAdjust.clicked.connect(self.run_dynadjust_adjustment)
         self.pushButtonAddLayers.clicked.connect(self.add_layers_stn_msr)
         self.pushButtonAddLayersResults.clicked.connect(self.add_layers_results)
+        self.pushButtonAddLayersOutliers.clicked.connect(self.add_layers_outliers)
         self.active_project_xml = None
         self.active_import_inputs = None
         self._import_worker = None
@@ -246,7 +248,17 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             self.controller.update_stations_from_adjustment(project_file)
         except Exception as error:  # noqa: BLE001 - adjustment itself succeeded
             update_error = str(error) or type(error).__name__
+        listing_error = None
+        try:
+            with self._busy_cursor():
+                self.controller.write_adjustment_results(project_file)
+        except Exception as error:  # noqa: BLE001 - adjustment itself succeeded
+            listing_error = str(error) or type(error).__name__
         message = self.tr("Adjustment completed for:\n{}").format(project_file)
+        if listing_error:
+            message += "\n\n" + self.tr(
+                "Adjustment results could not be stored:\n{}"
+            ).format(listing_error)
         if update_error:
             message += "\n\n" + self.tr(
                 "Station coordinates could not be updated:\n{}"
@@ -279,6 +291,16 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         self._adjust_worker = None
         self._set_operation_busy(False)
 
+    @contextmanager
+    def _busy_cursor(self):
+        """Show the wait cursor around blocking work on the GUI thread."""
+        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
+        QtWidgets.QApplication.processEvents()
+        try:
+            yield
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+
     def _set_operation_busy(self, busy):
         if busy and not self._wait_cursor_active:
             QtWidgets.QApplication.setOverrideCursor(
@@ -296,6 +318,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             self.pushButtonImport,
             self.pushButtonAdjust,
             self.pushButtonAddLayers,
+            self.pushButtonAddLayersOutliers,
             self.button_box,
         ):
             widget.setEnabled(not busy)
@@ -305,6 +328,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
     def _update_results_enabled(self, busy=False):
         project_text = self.textEditDnaFile.toPlainText().strip()
         has_results = False
+        has_listing = False
         if project_text:
             project_path = Path(project_text)
             has_results = all(
@@ -313,7 +337,11 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
                 ).is_file()
                 for kind in ("stn", "msr")
             )
+            has_listing = project_path.with_name(
+                "{}.simult.adj".format(project_path.stem)
+            ).is_file()
         self.pushButtonAddLayersResults.setEnabled(has_results and not busy)
+        self.pushButtonAddLayersOutliers.setEnabled(has_listing and not busy)
 
     def _is_operation_running(self):
         return self._import_worker is not None or self._adjust_worker is not None
@@ -392,11 +420,12 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             return
 
         try:
-            layers, skipped_measurements = (
-                self.controller.add_station_measurement_layers(
-                    self.active_project_xml
+            with self._busy_cursor():
+                layers, skipped_measurements = (
+                    self.controller.add_station_measurement_layers(
+                        self.active_project_xml
+                    )
                 )
-            )
         except (OSError, ParseError, ValueError, RuntimeError) as error:
             QtWidgets.QMessageBox.critical(
                 self,
@@ -430,9 +459,10 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             return
 
         try:
-            layers, skipped_measurements = (
-                self.controller.add_adjustment_result_layers(project_file)
-            )
+            with self._busy_cursor():
+                layers, skipped_measurements = (
+                    self.controller.add_adjustment_result_layers(project_file)
+                )
         except (OSError, ParseError, ValueError, RuntimeError) as error:
             QtWidgets.QMessageBox.critical(
                 self,
@@ -452,6 +482,40 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         QtWidgets.QMessageBox.information(
             self,
             self.tr("Adjustment results loaded"),
+            message,
+        )
+
+    def add_layers_outliers(self):
+        project_file = self.textEditDnaFile.toPlainText().strip()
+        if not project_file:
+            QtWidgets.QMessageBox.warning(
+                self,
+                self.tr("No project selected"),
+                self.tr("Select or import a DNA project file first."),
+            )
+            return
+
+        try:
+            with self._busy_cursor():
+                layers = self.controller.add_adjustment_outlier_layers(project_file)
+        except (OSError, ParseError, ValueError, RuntimeError) as error:
+            QtWidgets.QMessageBox.critical(
+                self,
+                self.tr("Unable to load outliers"),
+                str(error),
+            )
+            return
+
+        if layers:
+            message = self.tr("Added {} QGIS layer(s):\n{}").format(
+                len(layers),
+                "\n".join(layer.name() for layer in layers),
+            )
+        else:
+            message = self.tr("The adjustment has no outlier measurements.")
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("Outliers loaded"),
             message,
         )
 

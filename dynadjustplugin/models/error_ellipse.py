@@ -9,6 +9,14 @@ CONFIDENCE_K = {0.39: 1.0, 0.95: 2.4477, 0.99: 3.0349}
 _EARTH_RADIUS_M = 6371000.0
 
 
+def ellipse_confidence_k(confidence: float) -> float:
+    if confidence in CONFIDENCE_K:
+        return CONFIDENCE_K[confidence]
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("Confidence must be between 0 and 1.")
+    return math.sqrt(-2.0 * math.log(1.0 - confidence))
+
+
 @dataclass(frozen=True)
 class ErrorEllipse:
     semi_major: float
@@ -177,7 +185,7 @@ def compute_error_ellipses(
     confidence: float = 0.95,
 ) -> ErrorEllipseSet:
     """Ellipses for point clusters whose station and covariance are known."""
-    k = CONFIDENCE_K[confidence]
+    k = ellipse_confidence_k(confidence)
     records = []
     for cluster in point_clusters:
         station = stations_by_name.get(cluster.station)

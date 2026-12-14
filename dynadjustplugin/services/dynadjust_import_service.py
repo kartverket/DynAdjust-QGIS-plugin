@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from pathlib import Path
 
 from qgis.core import QgsProject, QgsVectorLayer
@@ -13,12 +14,23 @@ from dynadjustplugin.models.network import NetworkData
 from dynadjustplugin.qgis.measurement_layer import MeasurementLayerFactory
 from dynadjustplugin.qgis.point_cluster_layer import PointClusterLayerFactory
 from dynadjustplugin.qgis.error_ellipse_layer import ErrorEllipseLayerFactory
+from dynadjustplugin.qgis.height_error_layer import HeightErrorLayerFactory
+from dynadjustplugin.models.adjustment_results import (
+    AdjustmentResults,
+    parse_adjustment_listing,
+)
+from dynadjustplugin.qgis.adjustment_result_layer import (
+    AdjustmentResultLayerFactory,
+)
 from dynadjustplugin.models.error_ellipse import compute_error_ellipses
+from dynadjustplugin.models.height_error import compute_height_errors
 
 ELLIPSE_SCALE = 10000.0
+HEIGHT_ERROR_SCALE = 10000.0
+DEFAULT_CONFIDENCE_PERCENT = 95.0
 from dynadjustplugin.qgis.station_layer import StationLayerFactory
 from dynadjustplugin.qgis.measurement_xml_sync import (
-    connect_measurement_ignore_sync,
+    connect_measurement_xml_sync,
 )
 from dynadjustplugin.qgis.station_xml_sync import (
     ErrorHandler,
@@ -43,11 +55,33 @@ def add_stn_msr_layers(
     )
 
 
+def read_confidence_interval(project_file: str | Path) -> float:
+    """Return the project's ``conf-interval`` setting as a fraction (0.95)."""
+    percent = DEFAULT_CONFIDENCE_PERCENT
+    for line in Path(project_file).read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^\s*conf-interval\s+(\S+)", line)
+        if match is not None:
+            try:
+                percent = float(match.group(1))
+            except ValueError as error:
+                raise ValueError(
+                    "Invalid conf-interval in project: {}".format(match.group(1))
+                ) from error
+            break
+    confidence = percent / 100.0
+    if not 0.0 < confidence < 1.0:
+        raise ValueError(
+            "conf-interval must be between 0 and 100 percent: {:g}".format(percent)
+        )
+    return confidence
+
+
 def add_adjustment_result_layers(
     project_file: str | Path,
     project: QgsProject,
 ) -> tuple[list[QgsVectorLayer], int]:
     project_path = Path(project_file).expanduser().resolve()
+    confidence = read_confidence_interval(project_path)
     station_xml = project_path.parent / "{}.simult.adj.stn.xml".format(
         project_path.stem
     )
@@ -75,9 +109,54 @@ def add_adjustment_result_layers(
         editable=False,
         ellipses_path=project_path.parent
         / "{}.ellipses.xml".format(project_path.stem),
+        heights_path=project_path.parent
+        / "{}.heights.xml".format(project_path.stem),
         group_name=project_path.stem,
         station_layer_override=existing_station_layer,
+        confidence=confidence,
     )
+
+
+def _results_xml_path(project_path: Path) -> Path:
+    return project_path.parent / "{}.results.xml".format(project_path.stem)
+
+
+def write_adjustment_results(project_file: str | Path) -> Path:
+    """Parse the ``.simult.adj`` listing and store its results as XML."""
+    project_path = Path(project_file).expanduser().resolve()
+    listing = project_path.parent / "{}.simult.adj".format(project_path.stem)
+    if not listing.is_file():
+        raise FileNotFoundError("Adjustment listing not found: {}".format(listing))
+    xml_path = _results_xml_path(project_path)
+    parse_adjustment_listing(listing).write(xml_path)
+    return xml_path
+
+
+def add_adjustment_outlier_layers(
+    project_file: str | Path,
+    project: QgsProject,
+) -> list[QgsVectorLayer]:
+    """Add a layer with only the outlier measurements of the adjustment."""
+    project_path = Path(project_file).expanduser().resolve()
+    xml_path = write_adjustment_results(project_path)
+    results = AdjustmentResults.read(xml_path)
+    outliers = replace(
+        results,
+        measurements=tuple(item for item in results.measurements if item.outlier),
+    )
+    if not outliers.measurements:
+        return []
+
+    layer = AdjustmentResultLayerFactory.create_measurements(
+        outliers, "Outliers ({})".format(project_path.stem), project.crs()
+    )
+    root = project.layerTreeRoot()
+    group = root.findGroup(project_path.stem)
+    if group is None:
+        group = root.insertGroup(0, project_path.stem)
+    project.addMapLayer(layer, False)
+    group.insertLayer(0, layer)
+    return [layer]
 
 
 def update_stations_from_adjustment(
@@ -147,6 +226,7 @@ def run_dynadjust_import(
     output_directory.mkdir(parents=True, exist_ok=True)
     arguments = [
         executable,
+        "--quiet",
         "--export-xml-files",
         "--single-xml-file",
         "--output-folder",
@@ -181,7 +261,7 @@ def run_dynadjust_import(
                 exported_xml
             )
         )
-    _prepare_imported_project(exported_project, exported_xml)
+    _prepare_imported_project(exported_project, exported_xml, geoid_path)
     return exported_project
 
 
@@ -192,16 +272,30 @@ _ADJUSTMENT_OUTPUT_SETTINGS = (
 )
 
 
-def _prepare_imported_project(project_file: Path, xml_file: Path) -> None:
+def _prepare_imported_project(
+    project_file: Path,
+    xml_file: Path,
+    geoid_file: Path | None = None,
+) -> None:
     """Point the project at the exported XML and enable adjustment outputs.
 
     Output settings are only switched on when they already exist in the file.
+    A supplied geoid file is recorded as the project's ``ntv2-file``.
     """
     _set_all_measurements_included(xml_file)
     lines = project_file.read_text(encoding="utf-8").splitlines(keepends=True)
     updated: list[str] = []
     replaced_xml = False
+    replaced_geoid = False
     for line in lines:
+        if geoid_file is not None and re.match(r"^\s*ntv2-file\s", line):
+            if not replaced_geoid:
+                newline = "\r\n" if line.endswith("\r\n") else "\n"
+                updated.append(
+                    "{:<35}{}{}".format("ntv2-file", geoid_file, newline)
+                )
+                replaced_geoid = True
+            continue
         xml_match = re.match(r"^(\s*stn-msr-file\s+)\S.*?(\r?\n?)$", line)
         if xml_match is not None:
             if not replaced_xml:
@@ -227,6 +321,10 @@ def _prepare_imported_project(project_file: Path, xml_file: Path) -> None:
                 setting_match.group(6),
             )
         updated.append(line)
+    if geoid_file is not None and not replaced_geoid:
+        if updated and not updated[-1].endswith("\n"):
+            updated[-1] += "\n"
+        updated.append("{:<35}{}\n".format("ntv2-file", geoid_file))
     project_file.write_text("".join(updated), encoding="utf-8")
 
 
@@ -258,11 +356,28 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
             "DynAdjust project file not found: {}".format(project_path)
         )
 
+    geoid_file = _read_project_geoid_file(project_path)
+    if geoid_file is not None:
+        geoid_executable = _find_dynadjust_geoid_executable()
+        _run_dynadjust_command(
+            [
+                geoid_executable,
+                project_path.stem,
+                "--quiet",
+                "-g",
+                str(geoid_file),
+            ],
+            geoid_executable,
+            project_path.parent,
+            "geoid",
+        )
+
     executable = _find_dynadjust_adjust_executable()
     _run_dynadjust_command(
         [
             executable,
             project_path.stem,
+            "--quiet",
             "--output-adj-msr",
             "--export-xml-stn-file",
             "--export-xml-msr-file",
@@ -272,6 +387,28 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
         "adjustment",
     )
     return project_path
+
+
+def _read_project_geoid_file(project_file: Path) -> Path | None:
+    """The project's ``ntv2-file`` when it names an existing .gsb file."""
+    for line in project_file.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^\s*ntv2-file\s+(\S.*?)\s*$", line)
+        if match is None:
+            continue
+        geoid_path = Path(match.group(1))
+        if not geoid_path.is_absolute():
+            geoid_path = project_file.parent / geoid_path
+        if geoid_path.suffix.lower() == ".gsb" and geoid_path.is_file():
+            return geoid_path.resolve()
+    return None
+
+
+def _find_dynadjust_geoid_executable() -> str:
+    executable_name = "geoid.exe" if os.name == "nt" else "geoid"
+    return _find_dynadjust_executable(
+        executable_name,
+        "DYNADJUST_GEOID_EXE",
+    )
 
 
 def _find_dynadjust_import_executable() -> str:
@@ -397,8 +534,10 @@ def _add_network_layers(
     layer_name: str | None = None,
     editable: bool = True,
     ellipses_path: Path | None = None,
+    heights_path: Path | None = None,
     group_name: str | None = None,
     station_layer_override: QgsVectorLayer | None = None,
+    confidence: float = DEFAULT_CONFIDENCE_PERCENT / 100.0,
 ) -> tuple[list[QgsVectorLayer], int]:
     crs = project.crs()
     if not crs.isValid():
@@ -445,7 +584,7 @@ def _add_network_layers(
         if cluster_layer.featureCount():
             layers.append(cluster_layer)
         ellipse_set = compute_error_ellipses(
-            network.point_clusters, stations_by_name
+            network.point_clusters, stations_by_name, confidence
         )
         if ellipse_set.ellipses:
             if ellipses_path is not None:
@@ -453,11 +592,27 @@ def _add_network_layers(
             layers.append(
                 ErrorEllipseLayerFactory.create(
                     ellipse_set,
-                    "Error ellipses 95% x{:g} ({})".format(
-                        ELLIPSE_SCALE, layer_name
+                    "Error ellipses {:g}% x{:g} ({})".format(
+                        confidence * 100, ELLIPSE_SCALE, layer_name
                     ),
                     crs,
                     ELLIPSE_SCALE,
+                )
+            )
+        height_set = compute_height_errors(
+            network.point_clusters, stations_by_name, confidence
+        )
+        if height_set.errors:
+            if heights_path is not None:
+                height_set.write(heights_path)
+            layers.append(
+                HeightErrorLayerFactory.create(
+                    height_set,
+                    "Height errors {:g}% x{:g} ({})".format(
+                        confidence * 100, HEIGHT_ERROR_SCALE, layer_name
+                    ),
+                    crs,
+                    HEIGHT_ERROR_SCALE,
                 )
             )
     if not layers:
@@ -468,7 +623,7 @@ def _add_network_layers(
 
     if station_layer is not None and editable:
         for measurement_layer in measurement_layers:
-            connect_measurement_ignore_sync(
+            connect_measurement_xml_sync(
                 measurement_layer,
                 measurement_path,
                 error_handler,
