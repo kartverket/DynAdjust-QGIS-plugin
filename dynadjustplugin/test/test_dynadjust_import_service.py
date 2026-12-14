@@ -22,9 +22,19 @@ from dynadjustplugin.services.dnaproj_conversion_service import (
 from dynadjustplugin.services.dynadjust_import_service import (
     add_adjustment_result_layers,
     add_stn_msr_layers,
+    read_confidence_interval,
     run_dynadjust_adjustment,
     run_dynadjust_import,
 )
+
+
+def test_read_confidence_interval_uses_project_setting_as_fraction(tmp_path):
+    project_file = tmp_path / "net.dnaproj"
+    project_file.write_text("[adjust]\nconf-interval 99.0\n", encoding="utf-8")
+    assert read_confidence_interval(project_file) == 0.99
+
+    project_file.write_text("[adjust]\n", encoding="utf-8")
+    assert read_confidence_interval(project_file) == 0.95
 
 
 def _wait_for_point(layer, feature_id, expected_point):
@@ -516,6 +526,7 @@ def test_run_dynadjust_import_returns_project_used_to_load_export(
     def run_import(arguments, **kwargs):
         assert arguments == [
             str(executable),
+            "--quiet",
             "--export-xml-files",
             "--single-xml-file",
             "--output-folder",
@@ -631,6 +642,7 @@ def test_run_dynadjust_adjustment_uses_project_name_and_directory(
         assert arguments == [
             str(executable),
             "network name",
+            "--quiet",
             "--output-adj-msr",
             "--export-xml-stn-file",
             "--export-xml-msr-file",
@@ -648,6 +660,39 @@ def test_run_dynadjust_adjustment_uses_project_name_and_directory(
     )
 
     assert run_dynadjust_adjustment(project_file) == project_file.resolve()
+
+
+def test_run_dynadjust_adjustment_runs_geoid_when_gsb_exists(
+    tmp_path: Path,
+    monkeypatch,
+):
+    geoid_file = tmp_path / "model.gsb"
+    geoid_file.write_text("", encoding="utf-8")
+    project_file = tmp_path / "network.dnaproj"
+    project_file.write_text(
+        "ntv2-file                          model.gsb\n", encoding="utf-8"
+    )
+    for name in ("adjust", "geoid"):
+        executable = tmp_path / "{}.exe".format(name)
+        executable.write_text("", encoding="utf-8")
+        monkeypatch.setenv("DYNADJUST_{}_EXE".format(name.upper()), str(executable))
+    commands = []
+    monkeypatch.setattr(
+        dynadjust_import_service.subprocess,
+        "run",
+        lambda arguments, **kwargs: commands.append(arguments)
+        or subprocess.CompletedProcess(arguments, 0, "", ""),
+    )
+
+    run_dynadjust_adjustment(project_file)
+
+    assert commands[0][1:] == [
+        "network",
+        "--quiet",
+        "-g",
+        str(geoid_file.resolve()),
+    ]
+    assert Path(commands[1][0]).name == "adjust.exe"
 
 
 def test_run_dynadjust_adjustment_surfaces_process_failure(

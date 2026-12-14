@@ -50,12 +50,53 @@ class DnaProjectConversionService:
             raise ValueError("No project sections found in {}".format(project_path))
         return sections
 
+    def use_network_xml(self, project_file: str | Path) -> bool:
+        """Replace raw ``stn-msr-file`` entries with ``<network-name>.xml``.
+
+        Only applies when that XML file exists beside the project file.
+        Returns True if the project file was rewritten.
+        """
+        project_path = Path(project_file)
+        sections = self.parse(project_path)
+        network_name = next(
+            (
+                settings["network-name"].strip()
+                for settings in sections.values()
+                if settings.get("network-name", "").strip()
+            ),
+            project_path.stem,
+        )
+        xml_name = "{}.xml".format(network_name)
+        if not (project_path.parent / xml_name).is_file():
+            return False
+
+        text = project_path.read_text(encoding="utf-8-sig")
+        updated: list[str] = []
+        replaced = False
+        changed = False
+        for line in text.splitlines(keepends=True):
+            match = re.match(r"^(\s*stn-msr-file\s+)(\S.*?)(\r?\n?)$", line)
+            if match is None:
+                updated.append(line)
+                continue
+            if not replaced:
+                updated.append("{}{}{}".format(match.group(1), xml_name, match.group(3)))
+                replaced = True
+                changed = changed or match.group(2).strip() != xml_name
+            else:
+                changed = True
+        if not changed:
+            return False
+        project_path.write_text("".join(updated), encoding="utf-8")
+        return True
+
     def convert(
         self,
         project_file: str | Path,
         output_file: str | Path | None = None,
     ) -> Path:
         project_path = Path(project_file)
+        self.use_network_xml(project_path)
         sections = self.parse(project_path)
         output_path = (
             Path(output_file)

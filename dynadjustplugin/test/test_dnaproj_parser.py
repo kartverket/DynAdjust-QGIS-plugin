@@ -46,6 +46,31 @@ def test_convert_dnaproj_to_xml_preserves_settings_and_empty_values(tmp_path):
     ) == ("ETRS89-NOR")
 
 
+def test_convert_dnaproj_replaces_stn_msr_files_with_network_xml(tmp_path):
+    project_file = tmp_path / "other.dnaproj"
+    (tmp_path / "etrs89.xml").write_text("<DnaXmlFormat />", encoding="utf-8")
+    project_file.write_text(
+        "#general (35) VALUE\n"
+        "network-name                       etrs89\n"
+        "#import (35) VALUE\n"
+        "stn-msr-file                      etrs89.stn\n"
+        "stn-msr-file                      etrs89.msr\n"
+        "reference-frame                   ETRS89-NOR\n",
+        encoding="utf-8",
+    )
+
+    output_path = DnaProjectConversionService().convert(project_file)
+
+    text = project_file.read_text(encoding="utf-8")
+    assert text.count("stn-msr-file") == 1
+    assert "stn-msr-file                      etrs89.xml\n" in text
+    assert "reference-frame                   ETRS89-NOR" in text
+    root = ET.parse(output_path).getroot()
+    assert root.findtext(
+        "./Section[@name='import']/Setting[@name='stn-msr-file']"
+    ) == "etrs89.xml"
+
+
 def test_convert_dnaproj_uses_last_value_for_duplicate_setting(tmp_path):
     project_file = tmp_path / "duplicate.dnaproj"
     project_file.write_text(
