@@ -193,7 +193,91 @@ def update_stations_from_adjustment(
         measurement_xml,
     )
     StationLayerFactory.update_coordinates(station_layer, network.stations)
+    _refresh_error_layers(project, project_path, network)
     return True
+
+
+def _refresh_error_layers(
+    project: QgsProject,
+    project_path: Path,
+    network: NetworkData,
+) -> None:
+    """Rebuild existing error ellipse and height error layers from the results."""
+    group = project.layerTreeRoot().findGroup(project_path.stem)
+    if group is None or not network.point_clusters:
+        return
+
+    existing = {}
+    for node in group.findLayers():
+        layer = node.layer()
+        if layer is None:
+            continue
+        for prefix in ("Error ellipses", "Height errors"):
+            if layer.name().startswith(prefix):
+                existing.setdefault(prefix, []).append(layer)
+    if not existing:
+        return
+
+    stations_by_name = {station.name: station for station in network.stations}
+    layer_name = "{} adjusted".format(project_path.stem)
+    crs = project.crs()
+    for prefix, layers in existing.items():
+        match = re.search(r"([\d.]+)%", layers[0].name())
+        confidence = (
+            float(match.group(1)) / 100.0
+            if match
+            else DEFAULT_CONFIDENCE_PERCENT / 100.0
+        )
+        if prefix == "Error ellipses":
+            result_set = compute_error_ellipses(
+                network.point_clusters, stations_by_name, confidence
+            )
+            new_layer = (
+                ErrorEllipseLayerFactory.create(
+                    result_set,
+                    "Error ellipses {:g}% x{:g} ({})".format(
+                        confidence * 100, ELLIPSE_SCALE, layer_name
+                    ),
+                    crs,
+                    ELLIPSE_SCALE,
+                )
+                if result_set.ellipses
+                else None
+            )
+            if result_set.ellipses:
+                result_set.write(project_path.parent / "{}.ellipses.xml".format(project_path.stem))
+        else:
+            result_set = compute_height_errors(
+                network.point_clusters, stations_by_name, confidence
+            )
+            new_layer = (
+                HeightErrorLayerFactory.create(
+                    result_set,
+                    "Height errors {:g}% x{:g} ({})".format(
+                        confidence * 100, HEIGHT_ERROR_SCALE, layer_name
+                    ),
+                    crs,
+                    HEIGHT_ERROR_SCALE,
+                )
+                if result_set.errors
+                else None
+            )
+            if result_set.errors:
+                result_set.write(project_path.parent / "{}.heights.xml".format(project_path.stem))
+
+        position = next(
+            (
+                index
+                for index, child in enumerate(group.children())
+                if getattr(child, "layerId", lambda: None)() == layers[0].id()
+            ),
+            0,
+        )
+        for old in layers:
+            project.removeMapLayer(old.id())
+        if new_layer is not None:
+            project.addMapLayer(new_layer, False)
+            group.insertLayer(position, new_layer)
 
 
 def run_dynadjust_import(

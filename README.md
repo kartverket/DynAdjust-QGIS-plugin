@@ -69,3 +69,15 @@ documentation source is in
 [`dynadjustplugin/help/source/architecture.rst`](dynadjustplugin/help/source/architecture.rst),
 with an editable
 [diagrams.net file](dynadjustplugin/help/source/architecture.drawio).
+
+
+## Run to run tests locally from VS code
+
+Please first activate .venv environment
+
+
+```
+cd C:\Users\himsve\source\repos\DynAdjust-QGIS-plugin
+set QT_QPA_PLATFORM=offscreen
+"C:\Program Files\QGIS 4.0.3\bin\python-qgis.bat" -c "import sys; sys.path.insert(0, r'%TEMP%\pt'); import pytest; sys.exit(pytest.main(['dynadjustplugin/test','-q','-p','no:cacheprovider']))"
+```
