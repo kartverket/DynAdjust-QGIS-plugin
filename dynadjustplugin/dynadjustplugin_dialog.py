@@ -204,6 +204,16 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             )
             return
 
+        try:
+            self.controller.commit_layer_edits(project_file)
+        except (OSError, RuntimeError) as error:
+            QtWidgets.QMessageBox.critical(
+                self,
+                self.tr("Unable to save layer edits"),
+                str(error),
+            )
+            return
+
         self._set_operation_busy(True)
         worker = _DynAdjustAdjustmentWorker(
             self.controller,

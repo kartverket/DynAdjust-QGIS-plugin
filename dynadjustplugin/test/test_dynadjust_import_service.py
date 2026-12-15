@@ -695,6 +695,32 @@ def test_run_dynadjust_adjustment_runs_geoid_when_gsb_exists(
     assert Path(commands[1][0]).name == "adjust.exe"
 
 
+def test_run_dynadjust_adjustment_reimports_project_xml_first(
+    tmp_path: Path,
+    monkeypatch,
+):
+    (tmp_path / "network.xml").write_text("<DnaXmlFormat />", encoding="utf-8")
+    project_file = tmp_path / "network.dnaproj"
+    project_file.write_text("stn-msr-file network.xml\n", encoding="utf-8")
+    for name in ("adjust", "import"):
+        executable = tmp_path / "{}.exe".format(name)
+        executable.write_text("", encoding="utf-8")
+        monkeypatch.setenv("DYNADJUST_{}_EXE".format(name.upper()), str(executable))
+    commands = []
+    monkeypatch.setattr(
+        dynadjust_import_service.subprocess,
+        "run",
+        lambda arguments, **kwargs: commands.append(arguments)
+        or subprocess.CompletedProcess(arguments, 0, "", ""),
+    )
+
+    run_dynadjust_adjustment(project_file)
+
+    assert Path(commands[0][0]).name == "import.exe"
+    assert commands[0][1:] == ["-p", str(project_file.resolve()), "--quiet"]
+    assert Path(commands[1][0]).name == "adjust.exe"
+
+
 def test_run_dynadjust_adjustment_surfaces_process_failure(
     tmp_path: Path,
     monkeypatch,

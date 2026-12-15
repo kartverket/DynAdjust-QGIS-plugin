@@ -13,6 +13,7 @@ from dynadjustplugin.services.dynadjust_import_service import (
     add_adjustment_outlier_layers,
     add_adjustment_result_layers,
     add_stn_msr_layers,
+    commit_layer_edits,
     run_dynadjust_adjustment,
     run_dynadjust_import,
     update_stations_from_adjustment,
@@ -71,6 +72,9 @@ class DynAdjustPluginController:
             network_name,
             geoid_file,
         )
+
+    def commit_layer_edits(self, project_file: str | Path) -> int:
+        return commit_layer_edits(project_file, self._project)
 
     def run_dynadjust_adjustment(self, project_file: str | Path) -> Path:
         return run_dynadjust_adjustment(project_file)

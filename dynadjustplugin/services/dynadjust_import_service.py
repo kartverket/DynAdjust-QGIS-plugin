@@ -121,14 +121,27 @@ def _results_xml_path(project_path: Path) -> Path:
     return project_path.parent / "{}.results.xml".format(project_path.stem)
 
 
+def _outliers_xml_path(project_path: Path) -> Path:
+    return project_path.parent / "{}.outliers.xml".format(project_path.stem)
+
+
 def write_adjustment_results(project_file: str | Path) -> Path:
-    """Parse the ``.simult.adj`` listing and store its results as XML."""
+    """Parse the ``.simult.adj`` listing and store its results as XML.
+
+    Writes ``<project>.results.xml`` with everything and
+    ``<project>.outliers.xml`` with only the outlier measurements.
+    """
     project_path = Path(project_file).expanduser().resolve()
     listing = project_path.parent / "{}.simult.adj".format(project_path.stem)
     if not listing.is_file():
         raise FileNotFoundError("Adjustment listing not found: {}".format(listing))
+    results = parse_adjustment_listing(listing)
     xml_path = _results_xml_path(project_path)
-    parse_adjustment_listing(listing).write(xml_path)
+    results.write(xml_path)
+    replace(
+        results,
+        measurements=tuple(item for item in results.measurements if item.outlier),
+    ).write(_outliers_xml_path(project_path))
     return xml_path
 
 
@@ -138,12 +151,8 @@ def add_adjustment_outlier_layers(
 ) -> list[QgsVectorLayer]:
     """Add a layer with only the outlier measurements of the adjustment."""
     project_path = Path(project_file).expanduser().resolve()
-    xml_path = write_adjustment_results(project_path)
-    results = AdjustmentResults.read(xml_path)
-    outliers = replace(
-        results,
-        measurements=tuple(item for item in results.measurements if item.outlier),
-    )
+    write_adjustment_results(project_path)
+    outliers = AdjustmentResults.read(_outliers_xml_path(project_path))
     if not outliers.measurements:
         return []
 
@@ -348,6 +357,42 @@ def _set_all_measurements_included(xml_file: Path) -> None:
     tree.write(xml_file, encoding="utf-8", xml_declaration=True)
 
 
+def commit_layer_edits(project_file: str | Path, project: QgsProject) -> int:
+    """Commit pending edits in the project's layers so the XML is up to date.
+
+    Committing triggers the station and measurement XML sync, which is what the
+    adjustment reads. Editing stays enabled. Returns the number of layers
+    committed.
+    """
+    project_path = Path(project_file).expanduser().resolve()
+    # The layers' group is named after the XML file, which may differ from the
+    # project file name.
+    xml_input = _project_xml_input(project_path)
+    group_names = [project_path.stem]
+    if xml_input is not None and xml_input.stem not in group_names:
+        group_names.append(xml_input.stem)
+    groups = [
+        group
+        for group in (project.layerTreeRoot().findGroup(name) for name in group_names)
+        if group is not None
+    ]
+
+    committed = 0
+    for group in groups:
+        for node in group.findLayers():
+            layer = node.layer()
+            if layer is None or not layer.isEditable() or not layer.isModified():
+                continue
+            if not layer.commitChanges(False):
+                raise RuntimeError(
+                    "Unable to save edits in layer {!r}: {}".format(
+                        layer.name(), "; ".join(layer.commitErrors())
+                    )
+                )
+            committed += 1
+    return committed
+
+
 def run_dynadjust_adjustment(project_file: str | Path) -> Path:
     project_path = Path(project_file).expanduser().resolve()
     if project_path.suffix.lower() != ".dnaproj":
@@ -358,6 +403,15 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
         )
 
     geoid_file = _read_project_geoid_file(project_path)
+    if _project_xml_input(project_path) is not None:
+        # adjust reads the binary files, so rebuild them from the (edited) XML.
+        import_executable = _find_dynadjust_import_executable()
+        _run_dynadjust_command(
+            [import_executable, "-p", str(project_path), "--quiet"],
+            import_executable,
+            project_path.parent,
+            "import",
+        )
     if geoid_file is not None:
         geoid_executable = _find_dynadjust_geoid_executable()
         _run_dynadjust_command(
@@ -388,6 +442,20 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
         "adjustment",
     )
     return project_path
+
+
+def _project_xml_input(project_file: Path) -> Path | None:
+    """The project's ``stn-msr-file`` when it names an existing XML file."""
+    for line in project_file.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^\s*stn-msr-file\s+(\S.*?)\s*$", line)
+        if match is None:
+            continue
+        xml_path = Path(match.group(1))
+        if not xml_path.is_absolute():
+            xml_path = project_file.parent / xml_path
+        if xml_path.suffix.lower() == ".xml" and xml_path.is_file():
+            return xml_path.resolve()
+    return None
 
 
 def _read_project_geoid_file(project_file: Path) -> Path | None:

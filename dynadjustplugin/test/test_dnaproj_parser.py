@@ -88,7 +88,7 @@ def test_convert_dnaproj_uses_last_value_for_duplicate_setting(tmp_path):
     assert settings[0].text == "etrs89"
 
 
-@pytest.mark.skip(reason="Deactivated: xsdata output differs between environments")
+#@pytest.mark.skip(reason="Deactivated: xsdata output differs between environments")
 def test_dnaproj_model_serializes_to_project_xml():
     project = DnaProject(
         source="etrs89.dnaproj",

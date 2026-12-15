@@ -15,7 +15,7 @@ permissions:
 jobs:
   test:
     name: "Testing Plugin"
-    if: false
+    if: true
     runs-on: ubuntu-latest
     container: qgis/qgis:stable
 
@@ -39,6 +39,7 @@ jobs:
 
   build:
     name: "Build Plugin"
+    if: false
     runs-on: ubuntu-latest
 
     steps:
