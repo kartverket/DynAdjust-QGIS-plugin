@@ -225,8 +225,6 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
             MeasurementType.SLOPE_DISTANCE,
         )
     )
-
-
     assert MeasurementType.GNSS_BASELINE.description in gps_layer.name()
     assert MeasurementType.ORTHOMETRIC_HEIGHT_DIFFERENCE.description in lvl_layer.name()
     assert {feature["type"] for feature in avs_layer.getFeatures()} == {"A", "V", "S"}
@@ -259,11 +257,11 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert sd_properties["line_style"] == "solid"
     s_symbol = measurement_categories["S"].symbol()
     s_marker_line = s_symbol.symbolLayer(1)
-    assert s_marker_line.properties()["placements"] == "CentralPoint"
+    assert s_marker_line.properties()["placements"] == "FirstVertex"
     sd_marker = s_marker_line.subSymbol()
     assert sd_marker.symbolLayer(0).properties()["name"] == "filled_arrowhead"
     assert sd_marker.symbolLayer(0).properties()["size"] == "3"
-    assert sd_marker.symbolLayer(0).properties()["offset"] == "5,0"
+    assert sd_marker.symbolLayer(0).properties()["offset"] == "-8,0"
     assert sd_marker.symbolLayer(0).properties()["offset_unit"] == "MM"
 
     hd_properties = measurement_categories["D"].symbol().symbolLayer(0).properties()
@@ -271,14 +269,14 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert hd_properties["customdash"] == "2;1"
     d_symbol = measurement_categories["D"].symbol()
     d_marker_line = d_symbol.symbolLayer(1)
-    assert d_marker_line.properties()["placements"] == "CentralPoint"
+    assert d_marker_line.properties()["placements"] == "FirstVertex"
     d_arrow = d_marker_line.subSymbol().symbolLayer(0).properties()
     assert d_arrow["name"] == "arrowhead"
     assert d_arrow["size"] == "3"
-    assert d_arrow["offset"] == "5,0"
+    assert d_arrow["offset"] == "-8,0"
     assert d_arrow["offset_unit"] == "MM"
     v_symbol = measurement_categories["V"].symbol()
-    assert v_symbol.symbolLayer(1).properties()["placements"] == "CentralPoint"
+    assert v_symbol.symbolLayer(1).properties()["placements"] == "FirstVertex"
     assert v_symbol.symbolLayer(0).properties()["line_color"].startswith("0,0,255,255")
     assert (
         v_symbol.symbolLayer(1).subSymbol().symbolLayer(0).properties()["name"]
@@ -287,7 +285,7 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     v_marker_properties = (
         v_symbol.symbolLayer(1).subSymbol().symbolLayer(0).properties()
     )
-    assert v_marker_properties["offset"] == "2.5,0"
+    assert v_marker_properties["offset"] == "-10.5,0"
     assert v_marker_properties["offset_unit"] == "MM"
     assert v_marker_properties["size"] == "2.5"
     assert (
@@ -300,21 +298,21 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     a_symbol = measurement_categories["A"].symbol()
     assert a_symbol.symbolLayerCount() == 2
     a_marker_line = a_symbol.symbolLayer(1)
-    assert a_marker_line.properties()["placements"] == "CentralPoint"
+    assert a_marker_line.properties()["placements"] == "FirstVertex"
     a_arrow = a_marker_line.subSymbol().symbolLayer(0).properties()
     assert a_arrow["name"] == "arrowhead"
     assert a_arrow["size"] == "3"
     assert a_arrow["color"].startswith("0,0,255,255")
-    assert a_arrow["offset"] == "5,0"
+    assert a_arrow["offset"] == "-8,0"
     assert a_arrow["offset_unit"] == "MM"
     gps_properties = measurement_categories["G"].symbol().symbolLayer(0).properties()
     assert gps_properties["line_color"].startswith("255,0,0,255")
-    assert gps_properties["line_style"] == "dash"
+    assert gps_properties["line_style"] == "solid"
     g_marker_line = measurement_categories["G"].symbol().symbolLayer(1)
     assert g_marker_line.properties()["placements"] == "CentralPoint"
     g_marker_properties = g_marker_line.subSymbol().symbolLayer(0).properties()
     assert g_marker_properties["size"] == "3"
-    assert g_marker_properties["offset"] == "-8,0"
+    assert g_marker_properties["offset"] == "0,0"
     assert g_marker_properties["offset_unit"] == "MM"
     lvl_properties = measurement_categories["L"].symbol().symbolLayer(0).properties()
     assert lvl_properties["line_color"].startswith("0,128,0,255")
@@ -480,9 +478,9 @@ def test_adjustment_results_replace_existing_station_coordinates(
 
     feature = next(original_station_layer.getFeatures())
     point = feature.geometry().asPoint()
-    assert (point.x(), point.y()) == (21, 11)
-    assert feature["x_axis"] == "11"
-    assert feature["y_axis"] == "21"
+    assert (point.x(), point.y()) == (21.0, 11.0)
+    assert feature["x_axis"] == "11.0"
+    assert feature["y_axis"] == "21.0"
     assert feature["height"] == "110"
     assert layers[0] is original_station_layer
     assert skipped == 0
@@ -495,7 +493,6 @@ def test_adjustment_results_replace_existing_station_coordinates(
     ] == ["Stations (network)"]
 
 
-@pytest.mark.skip(reason="Deactivated: fails in the GitHub build")
 def test_run_dynadjust_import_returns_project_used_to_load_export(
     tmp_path: Path,
     monkeypatch,
@@ -592,7 +589,6 @@ def test_run_dynadjust_import_returns_project_used_to_load_export(
     assert layers[0].isEditable()
 
 
-@pytest.mark.skip(reason="Deactivated: fails in the GitHub build")
 def test_run_dynadjust_import_finds_executable_in_plugin_folder(
     tmp_path: Path,
     monkeypatch,
@@ -616,8 +612,6 @@ def test_run_dynadjust_import_finds_executable_in_plugin_folder(
         executable.resolve()
     )
 
-
-@pytest.mark.skip(reason="Deactivated: fails in the GitHub build")
 def test_run_dynadjust_adjustment_uses_project_name_and_directory(
     tmp_path: Path,
     monkeypatch,
