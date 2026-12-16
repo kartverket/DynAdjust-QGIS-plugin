@@ -15,7 +15,14 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QCoreApplication
 
+from dynadjustplugin.models.adjustment_results import (
+    AdjustedCoordinate,
+    AdjustmentResults,
+)
 from dynadjustplugin.models.enums import MeasurementType
+from dynadjustplugin.qgis.adjustment_result_layer import (
+    AdjustmentResultLayerFactory,
+)
 from dynadjustplugin.services import dynadjust_import_service
 from dynadjustplugin.services.dnaproj_conversion_service import (
     DnaProjectConversionService,
@@ -242,14 +249,20 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     point_categories = {
         category.value(): category for category in point_renderer.categories()
     }
-    assert {
-        type_code: category.symbol().symbolLayer(0).properties()["name"]
-        for type_code, category in point_categories.items()
-    } == {"P": "triangle", "Q": "square", "R": "circle"}
-    assert {
-        type_code: category.symbol().symbolLayer(0).properties()["offset"]
-        for type_code, category in point_categories.items()
-    } == {"P": "-2,0", "Q": "0,0", "R": "2,0"}
+    assert set(point_categories) == {"P", "Q", "R"}
+    for category in point_categories.values():
+        symbol = category.symbol()
+        assert symbol.symbolLayerCount() == 2
+        crosshair = symbol.symbolLayer(0).properties()
+        center_dot = symbol.symbolLayer(1).properties()
+        assert crosshair["name"] == "cross"
+        assert crosshair["size"] == "3.5"
+        assert crosshair["outline_width"] == "0.2"
+        assert crosshair["color"].startswith("0,0,128,255")
+        assert center_dot["name"] == "circle"
+        assert center_dot["size"] == "0.8"
+        assert center_dot["outline_width"] == "0.2"
+        assert center_dot["color"].startswith("0,0,128,255")
     ignore_index = gps_layer.fields().indexFromName("ignore")
     assert ignore_index >= 0
     gps_feature = next(gps_layer.getFeatures())
@@ -512,6 +525,39 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert xml_edited_station["y_axis"] == "26"
     xml_edited_line = next(gps_layer.getFeatures()).geometry().asPolyline()
     assert (xml_edited_line[0].x(), xml_edited_line[0].y()) == (26, 18)
+
+
+def test_adjusted_coordinate_marker_is_ringed_crosshair(qgis_app):
+    results = AdjustmentResults(
+        coordinates=(
+            AdjustedCoordinate(
+                "AAA",
+                "CCC",
+                10.0,
+                20.0,
+                100.0,
+                101.0,
+                0.1,
+                0.2,
+                0.3,
+            ),
+        ),
+        measurements=(),
+    )
+
+    layer = AdjustmentResultLayerFactory.create_coordinates(
+        results,
+        "Adjusted coordinates",
+        QgsCoordinateReferenceSystem("EPSG:4326"),
+    )
+    symbol = layer.renderer().symbol()
+    assert symbol.symbolLayerCount() == 3
+    assert [
+        symbol.symbolLayer(index).properties()["name"] for index in range(3)
+    ] == ["circle", "cross", "circle"]
+    assert [
+        symbol.symbolLayer(index).properties()["size"] for index in range(3)
+    ] == ["5", "3.5", "0.8"]
 
 
 def test_adjustment_results_replace_existing_station_coordinates(
