@@ -310,6 +310,15 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert v_marker_properties["offset"] == "-10.5,0"
     assert v_marker_properties["offset_unit"] == "MM"
     assert v_marker_properties["size"] == "2.5"
+    z_symbol = measurement_categories["Z"].symbol()
+    z_marker_properties = (
+        z_symbol.symbolLayer(1).subSymbol().symbolLayer(0).properties()
+    )
+    assert (
+        z_symbol.symbolLayer(0).properties() == v_symbol.symbolLayer(0).properties()
+    )
+    assert z_marker_properties["name"] == "left_half_triangle"
+    assert z_marker_properties["angle"] == "180"
     assert (
         measurement_categories["A"]
         .symbol()
