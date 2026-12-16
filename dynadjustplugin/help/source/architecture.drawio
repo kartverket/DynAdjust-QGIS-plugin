@@ -61,7 +61,7 @@
         <mxCell id="station-sync" value="station_xml_sync.py&lt;br&gt;layer edit signals and file watcher&lt;br&gt;atomic XML writes and geometry refresh" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0e0e3;strokeColor=#0e8088;fontSize=13;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="680" y="700" width="250" height="100" as="geometry"/>
         </mxCell>
-        <mxCell id="qgis-layers" value="QGIS project layers&lt;br&gt;editable station points and&lt;br&gt;measurement lines in memory" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=13;spacing=8;" vertex="1" parent="1">
+        <mxCell id="qgis-layers" value="QGIS project layers&lt;br&gt;editable station and P/Q/R&lt;br&gt;observation points; measurement lines" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=13;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="330" y="690" width="240" height="100" as="geometry"/>
         </mxCell>
         <mxCell id="dynadjust" value="DynAdjust executables&lt;br&gt;import.exe and adjust.exe&lt;br&gt;invoked with subprocess.run()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce5cd;strokeColor=#d79b00;fontSize=13;spacing=8;" vertex="1" parent="1">
@@ -234,7 +234,7 @@
         <mxCell id="network-data" value="NetworkData&lt;br&gt;stations and measurements&lt;br&gt;unmatched measurements counted" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="850" y="440" width="230" height="85" as="geometry"/>
         </mxCell>
-        <mxCell id="factories" value="Layer factories&lt;br&gt;stations as points; measurements as lines&lt;br&gt;current project CRS and styles" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0e0e3;strokeColor=#0e8088;fontSize=13;spacing=8;" vertex="1" parent="1">
+        <mxCell id="factories" value="Layer factories&lt;br&gt;stations and P/Q/R as points;&lt;br&gt;other measurements as lines" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0e0e3;strokeColor=#0e8088;fontSize=13;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="1130" y="440" width="240" height="85" as="geometry"/>
         </mxCell>
         <mxCell id="editable-layers" value="Editable memory layers&lt;br&gt;added to QGIS project" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=13;spacing=8;" vertex="1" parent="1">
@@ -279,7 +279,7 @@
         <mxCell id="atomic-write" value="DynaML XML&lt;br&gt;atomic coordinate updates" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="680" y="730" width="230" height="80" as="geometry"/>
         </mxCell>
-        <mxCell id="geometry-refresh" value="Refresh station attributes/geometries&lt;br&gt;and connected measurement lines" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0e0e3;strokeColor=#0e8088;fontSize=13;spacing=8;" vertex="1" parent="1">
+        <mxCell id="geometry-refresh" value="Refresh station attributes/geometries&lt;br&gt;and connected measurement line/point geometries" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0e0e3;strokeColor=#0e8088;fontSize=13;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="1000" y="730" width="280" height="80" as="geometry"/>
         </mxCell>
         <mxCell id="edge-edit-sync" value="QGIS signals" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#0e8088;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="edit-event" target="sync-handler">

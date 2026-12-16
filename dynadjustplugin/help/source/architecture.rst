@@ -116,6 +116,7 @@ The import command and the later loading of layers are separate operations.
                -> creates StationRecord and MeasurementRecord data
                -> StationLayerFactory creates a point memory layer
                -> MeasurementLayerFactory creates line layers by type group
+                  and a point layer for P/Q/R observations
                -> layers are made editable and added to the QGIS project
 
 The external command invocation uses synchronous ``subprocess.run``. The
@@ -157,9 +158,10 @@ settings edited in the generated XML are not written back into that
 Station edits and source data
 -----------------------------
 
-Station layers are point memory layers. Measurement layers are line memory
-layers, grouped by measurement type. Both use the current QGIS project CRS,
-and their fields and styles are configured when the layers are created.
+Station layers are point memory layers. Most measurement layers are line
+memory layers grouped by measurement type; P/Q/R observations share a point
+memory layer. All use the current QGIS project CRS, and their fields and
+styles are configured when the layers are created.
 
 ``station_xml_sync.py`` connects QGIS layer edit signals and a filesystem
 watcher to the source DynaML XML:
@@ -167,8 +169,8 @@ watcher to the source DynaML XML:
 * Committed station geometry changes are written to the corresponding XML
   coordinates using an atomic file replacement.
 * Editing the station coordinate attributes updates the point geometry.
-* Station geometry changes refresh the line geometries of connected
-  measurements.
+* Station geometry changes refresh connected measurement line and point
+  geometries.
 * External changes to the watched XML file refresh station coordinates and
   measurement geometries when the layer has no uncommitted edits.
 

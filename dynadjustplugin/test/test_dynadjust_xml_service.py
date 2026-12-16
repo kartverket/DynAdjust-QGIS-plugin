@@ -18,6 +18,9 @@ def test_load_project_network_returns_model_records(tmp_path):
     <Type>G</Type><Ignore>true</Ignore><First>AAA</First><Second>BBB</Second>
     <GPSBaseline><X>1.25</X></GPSBaseline>
   </DnaMeasurement>
+  <DnaMeasurement><Type>P</Type><First>AAA</First><Value>10</Value></DnaMeasurement>
+  <DnaMeasurement><Type>Q</Type><First>AAA</First><Value>20</Value></DnaMeasurement>
+  <DnaMeasurement><Type>R</Type><First>AAA</First><Value>30</Value></DnaMeasurement>
   <DnaMeasurement>
     <Type>S</Type><First>missing</First><Second>BBB</Second>
   </DnaMeasurement>
@@ -40,4 +43,10 @@ def test_load_project_network_returns_model_records(tmp_path):
     assert network.stations[0].point_y == 10
     assert network.measurements[0].attributes["gpsbaseline_x"] == "1.25"
     assert network.measurements[0].attributes["ignore"] == "false"
+    assert [measurement.type_code for measurement in network.measurements[1:]] == [
+        "P",
+        "Q",
+        "R",
+    ]
+    assert all(not measurement.to_station for measurement in network.measurements[1:])
     assert network.skipped_measurements == 1

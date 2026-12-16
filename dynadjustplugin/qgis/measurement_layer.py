@@ -39,18 +39,26 @@ class MeasurementLayerFactory:
                         attribute_names.append(attribute_name)
 
             features = []
+            is_point_layer = group_name == "PQR"
             for measurement in measurements:
                 start = stations_by_name[measurement.from_station]
-                end = stations_by_name[measurement.to_station]
                 feature = QgsFeature()
-                feature.setGeometry(
-                    QgsGeometry.fromPolylineXY(
-                        [
-                            QgsPointXY(start.point_x, start.point_y),
-                            QgsPointXY(end.point_x, end.point_y),
-                        ]
+                if is_point_layer:
+                    feature.setGeometry(
+                        QgsGeometry.fromPointXY(
+                            QgsPointXY(start.point_x, start.point_y)
+                        )
                     )
-                )
+                else:
+                    end = stations_by_name[measurement.to_station]
+                    feature.setGeometry(
+                        QgsGeometry.fromPolylineXY(
+                            [
+                                QgsPointXY(start.point_x, start.point_y),
+                                QgsPointXY(end.point_x, end.point_y),
+                            ]
+                        )
+                    )
                 attributes = dict(measurement.attributes)
                 attributes.update(
                     {
@@ -65,13 +73,16 @@ class MeasurementLayerFactory:
                 features.append(feature)
 
             layer = create_memory_layer(
-                "LineString",
+                "Point" if is_point_layer else "LineString",
                 "Measurements {} ({})".format(display_name, source_name),
                 crs,
                 [create_string_field(name) for name in attribute_names],
                 features,
             )
-            load_symbology(layer, "measurements.qml")
+            load_symbology(
+                layer,
+                "point_measurements.qml" if is_point_layer else "measurements.qml",
+            )
             ignore_index = layer.fields().indexFromName("ignore")
             if ignore_index >= 0:
                 layer.setDefaultValueDefinition(
@@ -97,6 +108,13 @@ def _measurement_group(type_code: str) -> str:
         return type_code or "UNKNOWN"
 
     if measurement_type in {
+        MeasurementType.GEODETIC_LATITUDE,
+        MeasurementType.GEODETIC_LONGITUDE,
+        MeasurementType.ELLIPSOID_HEIGHT,
+    }:
+        return "PQR"
+
+    if measurement_type in {
         MeasurementType.HORIZONTAL_ANGLES,
         MeasurementType.VERTICAL_ANGLE,
         MeasurementType.ZENITH_DISTANCE,
@@ -108,6 +126,17 @@ def _measurement_group(type_code: str) -> str:
 
 
 def _measurement_layer_display_name(group_name: str) -> str:
+    if group_name == "PQR":
+        grouped_types = (
+            MeasurementType.GEODETIC_LATITUDE,
+            MeasurementType.GEODETIC_LONGITUDE,
+            MeasurementType.ELLIPSOID_HEIGHT,
+        )
+        descriptions = ", ".join(
+            measurement_type.description for measurement_type in grouped_types
+        )
+        return "P/Q/R - {}".format(descriptions)
+
     if group_name == "AVSDZ":
         grouped_types = (
             MeasurementType.HORIZONTAL_ANGLES,

@@ -11,6 +11,7 @@ from qgis.core import (
     QgsGeometry,
     QgsPointXY,
     QgsProject,
+    QgsWkbTypes,
 )
 from qgis.PyQt.QtCore import QCoreApplication
 
@@ -121,6 +122,15 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
   <DnaMeasurement>
     <Type>L</Type><First>AAA</First><Second>BBB</Second>
   </DnaMeasurement>
+  <DnaMeasurement>
+    <Type>P</Type><First>AAA</First><Value>10</Value><StdDev>0.1</StdDev>
+  </DnaMeasurement>
+  <DnaMeasurement>
+    <Type>Q</Type><First>AAA</First><Value>20</Value><StdDev>0.1</StdDev>
+  </DnaMeasurement>
+  <DnaMeasurement>
+    <Type>R</Type><First>AAA</First><Value>30</Value><StdDev>0.1</StdDev>
+  </DnaMeasurement>
 </DnaXmlFormat>""",
         encoding="utf-8",
     )
@@ -139,7 +149,7 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     layers, skipped = add_stn_msr_layers(project_xml, project)
 
     assert skipped == 0
-    assert len(layers) == 4
+    assert len(layers) == 5
     assert all(layer.isEditable() for layer in layers)
     stations = next(layer for layer in layers if layer.name().startswith("Stations"))
     assert stations.featureCount() == 2
@@ -194,7 +204,7 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     measurement_layers = [
         layer for layer in layers if layer.name().startswith("Measurements")
     ]
-    assert len(measurement_layers) == 3
+    assert len(measurement_layers) == 4
     angle_direction_distance_layer = next(
         layer
         for layer in measurement_layers
@@ -211,9 +221,35 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
         for layer in measurement_layers
         if {feature["type"] for feature in layer.getFeatures()} == {"L"}
     )
+    point_observation_layer = next(
+        layer
+        for layer in measurement_layers
+        if {feature["type"] for feature in layer.getFeatures()} == {"P", "Q", "R"}
+    )
     assert angle_direction_distance_layer.featureCount() == 5
     assert gps_layer.featureCount() == 1
     assert lvl_layer.featureCount() == 1
+    assert point_observation_layer.featureCount() == 3
+    assert point_observation_layer.geometryType() == QgsWkbTypes.PointGeometry
+    point_observation_features = {
+        feature["type"]: feature for feature in point_observation_layer.getFeatures()
+    }
+    assert point_observation_features["P"]["value"] == "10"
+    assert point_observation_features["P"].geometry().asPoint().x() == 20
+    assert point_observation_features["P"].geometry().asPoint().y() == 10
+    point_renderer = point_observation_layer.renderer()
+    assert isinstance(point_renderer, QgsCategorizedSymbolRenderer)
+    point_categories = {
+        category.value(): category for category in point_renderer.categories()
+    }
+    assert {
+        type_code: category.symbol().symbolLayer(0).properties()["name"]
+        for type_code, category in point_categories.items()
+    } == {"P": "triangle", "Q": "square", "R": "circle"}
+    assert {
+        type_code: category.symbol().symbolLayer(0).properties()["offset"]
+        for type_code, category in point_categories.items()
+    } == {"P": "-2,0", "Q": "0,0", "R": "2,0"}
     ignore_index = gps_layer.fields().indexFromName("ignore")
     assert ignore_index >= 0
     gps_feature = next(gps_layer.getFeatures())
@@ -416,6 +452,11 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert xml_changed_feature["y_axis"] == "21"
     xml_changed_line = next(gps_layer.getFeatures()).geometry().asPolyline()
     assert (xml_changed_line[0].x(), xml_changed_line[0].y()) == (21, 11)
+    xml_changed_point = point_observation_layer.getFeature(
+        point_observation_features["P"].id()
+    )
+    assert xml_changed_point.geometry().asPoint().x() == 21
+    assert xml_changed_point.geometry().asPoint().y() == 11
 
     if not stations.isEditable():
         assert stations.startEditing()
@@ -440,6 +481,11 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     updated_line = updated_measurement.geometry().asPolyline()
     assert (updated_line[0].x(), updated_line[0].y()) == (25, 15)
     assert (updated_line[1].x(), updated_line[1].y()) == (40, 30)
+    updated_point = point_observation_layer.getFeature(
+        point_observation_features["P"].id()
+    )
+    assert updated_point.geometry().asPoint().x() == 25
+    assert updated_point.geometry().asPoint().y() == 15
 
     assert stations.startEditing()
     x_axis_index = stations.fields().indexFromName("x_axis")

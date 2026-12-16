@@ -11,6 +11,7 @@ from qgis.core import (
     QgsMessageLog,
     QgsPointXY,
     QgsVectorLayer,
+    QgsWkbTypes,
 )
 from qgis.PyQt.QtCore import QFileSystemWatcher, QTimer
 
@@ -357,6 +358,13 @@ def _refresh_measurement_geometries(
                 from_station not in changed_station_names
                 and to_station not in changed_station_names
             ):
+                continue
+
+            if measurement_layer.geometryType() == QgsWkbTypes.PointGeometry:
+                point = station_positions[from_station]
+                if feature.geometry().asPoint() == point:
+                    continue
+                geometry_updates[feature.id()] = QgsGeometry.fromPointXY(point)
                 continue
 
             points = [

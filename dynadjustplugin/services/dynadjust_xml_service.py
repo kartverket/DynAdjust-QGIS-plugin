@@ -151,9 +151,13 @@ class DynAdjustXmlService:
         measurements = []
         skipped_measurements = 0
         for measurement in root.findall(".//DnaMeasurement"):
+            type_code = (measurement.findtext("Type") or "").strip().upper()
             from_station = (measurement.findtext("First") or "").strip()
             to_station = (measurement.findtext("Second") or "").strip()
-            if from_station not in station_points or to_station not in station_points:
+            is_point_observation = type_code in {"P", "Q", "R"}
+            if from_station not in station_points or (
+                not is_point_observation and to_station not in station_points
+            ):
                 skipped_measurements += 1
                 continue
 
@@ -163,7 +167,7 @@ class DynAdjustXmlService:
             attributes["ignore"] = "false"
             measurements.append(
                 MeasurementRecord(
-                    type_code=(measurement.findtext("Type") or "").strip().upper(),
+                    type_code=type_code,
                     from_station=from_station,
                     to_station=to_station,
                     attributes=attributes,
