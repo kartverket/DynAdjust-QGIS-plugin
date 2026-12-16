@@ -98,24 +98,28 @@ def _measurement_group(type_code: str) -> str:
 
     if measurement_type in {
         MeasurementType.HORIZONTAL_ANGLES,
+        MeasurementType.VERTICAL_ANGLE,
         MeasurementType.ZENITH_DISTANCE,
+        MeasurementType.DIRECTION_SET,
         MeasurementType.SLOPE_DISTANCE,
     }:
-        return "AVS"
+        return "AVSDZ"
     return measurement_type.value
 
 
 def _measurement_layer_display_name(group_name: str) -> str:
-    if group_name == "AVS":
+    if group_name == "AVSDZ":
         grouped_types = (
             MeasurementType.HORIZONTAL_ANGLES,
-            MeasurementType.ZENITH_DISTANCE,
+            MeasurementType.VERTICAL_ANGLE,
+            MeasurementType.DIRECTION_SET,
             MeasurementType.SLOPE_DISTANCE,
+            MeasurementType.ZENITH_DISTANCE,
         )
         descriptions = ", ".join(
             measurement_type.description for measurement_type in grouped_types
         )
-        return "A/V/S - {}".format(descriptions)
+        return "A/V/S/D/Z - {}".format(descriptions)
 
     try:
         return MeasurementType(group_name).description

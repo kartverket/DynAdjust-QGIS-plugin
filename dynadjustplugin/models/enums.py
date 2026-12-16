@@ -33,10 +33,10 @@ class MeasurementType(_DescriptiveCodeEnum, Enum):
     GEODETIC_LONGITUDE = ("Q", "Geodetic longitude")
     ELLIPSOID_HEIGHT = ("R", "Ellipsoid height")
     SLOPE_DISTANCE = ("S", "Slope (direct) distance")
-    ZENITH_DISTANCE = ("V", "Zenith distance")
+    ZENITH_DISTANCE = ("Z", "Zenith distance")
     GNSS_BASELINE_CLUSTER = ("X", "GNSS baseline cluster (full correlations)")
     GNSS_POINT_CLUSTER = ("Y", "GNSS point cluster (full correlations)")
-    VERTICAL_ANGLE = ("Z", "Vertical angle")
+    VERTICAL_ANGLE = ("V", "Vertical angle")
 
 
 class StationConstraint(_DescriptiveCodeEnum, Enum):

@@ -110,6 +110,12 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     <Type>V</Type><First>AAA</First><Second>BBB</Second>
   </DnaMeasurement>
   <DnaMeasurement>
+    <Type>Z</Type><First>AAA</First><Second>BBB</Second>
+  </DnaMeasurement>
+  <DnaMeasurement>
+    <Type>D</Type><First>AAA</First><Second>BBB</Second>
+  </DnaMeasurement>
+  <DnaMeasurement>
     <Type>S</Type><First>AAA</First><Second>BBB</Second>
   </DnaMeasurement>
   <DnaMeasurement>
@@ -189,10 +195,11 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
         layer for layer in layers if layer.name().startswith("Measurements")
     ]
     assert len(measurement_layers) == 3
-    avs_layer = next(
+    angle_direction_distance_layer = next(
         layer
         for layer in measurement_layers
-        if {feature["type"] for feature in layer.getFeatures()} == {"A", "V", "S"}
+        if {feature["type"] for feature in layer.getFeatures()}
+        == {"A", "V", "Z", "D", "S"}
     )
     gps_layer = next(
         layer
@@ -204,7 +211,7 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
         for layer in measurement_layers
         if {feature["type"] for feature in layer.getFeatures()} == {"L"}
     )
-    assert avs_layer.featureCount() == 3
+    assert angle_direction_distance_layer.featureCount() == 5
     assert gps_layer.featureCount() == 1
     assert lvl_layer.featureCount() == 1
     ignore_index = gps_layer.fields().indexFromName("ignore")
@@ -218,16 +225,26 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert ignore_widget.type() == "ValueMap"
     assert ignore_widget.config()["map"] == {"no": "false", "yes": "true"}
     assert all(
-        measurement_type.description in avs_layer.name()
+        measurement_type.description in angle_direction_distance_layer.name()
         for measurement_type in (
             MeasurementType.HORIZONTAL_ANGLES,
-            MeasurementType.ZENITH_DISTANCE,
+            MeasurementType.VERTICAL_ANGLE,
+            MeasurementType.DIRECTION_SET,
             MeasurementType.SLOPE_DISTANCE,
+            MeasurementType.ZENITH_DISTANCE,
         )
     )
     assert MeasurementType.GNSS_BASELINE.description in gps_layer.name()
     assert MeasurementType.ORTHOMETRIC_HEIGHT_DIFFERENCE.description in lvl_layer.name()
-    assert {feature["type"] for feature in avs_layer.getFeatures()} == {"A", "V", "S"}
+    assert {
+        feature["type"] for feature in angle_direction_distance_layer.getFeatures()
+    } == {
+        "A",
+        "V",
+        "Z",
+        "D",
+        "S",
+    }
     assert gps_layer.crs().authid() == "EPSG:4326"
     type_widget = gps_layer.editorWidgetSetup(gps_layer.fields().indexFromName("type"))
     assert type_widget.type() == "ValueMap"
@@ -235,10 +252,13 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     assert len(type_options) == 20
     assert type_options["Horizontal angles (uncorrelated)"] == "A"
     assert type_options["Single GNSS baseline (ΔxΔyΔz)"] == "G"
-    assert type_options["Vertical angle"] == "Z"
+    assert type_options["Vertical angle"] == "V"
+    assert type_options["Zenith distance"] == "Z"
     for field_name in ("from_stn", "to_stn", "third"):
-        field_index = avs_layer.fields().indexFromName(field_name)
-        station_widget = avs_layer.editorWidgetSetup(field_index)
+        field_index = angle_direction_distance_layer.fields().indexFromName(
+            field_name
+        )
+        station_widget = angle_direction_distance_layer.editorWidgetSetup(field_index)
         assert station_widget.type() == "ValueRelation"
         assert station_widget.config()["Layer"] == stations.id()
         assert station_widget.config()["Key"] == "name"
@@ -248,6 +268,7 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     measurement_categories = {
         category.value(): category for category in gps_renderer.categories()
     }
+    assert "Z" in measurement_categories
     for category in measurement_categories.values():
         line_properties = category.symbol().symbolLayer(0).properties()
         assert line_properties["line_width"] == "0.2"

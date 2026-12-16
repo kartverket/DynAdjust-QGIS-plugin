@@ -5,6 +5,7 @@
       <category value="S" symbol="1" label="S" type="string" render="true" uuid="{c26864a4-7661-4d71-9190-588a12d0f363}"/>
       <category value="D" symbol="3" label="D" type="string" render="true" uuid="{3ba660bc-240c-4a1c-93d0-d96e94e87a66}"/>
       <category value="V" symbol="5" label="V" type="string" render="true" uuid="{86c4b9b7-d5f2-497b-9967-51adffafe77f}"/>
+      <category value="Z" symbol="5" label="Z" type="string" render="true" uuid="{b196b8e3-d1af-47ae-ae65-56e88f9f9576}"/>
       <category value="A" symbol="10" label="A" type="string" render="true" uuid="{a2662cd9-88e7-471a-9d34-f10e337dc150}"/>
       <category value="G" symbol="7" label="G" type="string" render="true" uuid="{739e57c5-8b97-4b76-b208-1f77cd80adb7}"/>
       <category value="L" symbol="9" label="L" type="string" render="true" uuid="{a99863fb-38b7-4227-aa2b-449ab00d228a}"/>
@@ -494,7 +495,7 @@
                 <Option name="horizontal_anchor_point" value="1" type="QString"/>
                 <Option name="joinstyle" value="bevel" type="QString"/>
                 <Option name="name" value="right_half_triangle" type="QString"/>
-                <Option name="offset" value="-10.5,0" type="QString"/>
+                <Option name="offset" value="0,0" type="QString"/>
                 <Option name="offset_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
                 <Option name="offset_unit" value="MM" type="QString"/>
                 <Option name="outline_color" value="0,0,255,255,rgb:0,0,1,1" type="QString"/>
@@ -552,7 +553,7 @@
             <Option name="joinstyle" value="bevel" type="QString"/>
             <Option name="line_color" value="255,0,0,255,rgb:1,0,0,1" type="QString"/>
             <Option name="line_style" value="solid" type="QString"/>
-            <Option name="line_width" value="0.2" type="QString"/>
+            <Option name="line_width" value="0.3" type="QString"/>
             <Option name="line_width_unit" value="MM" type="QString"/>
             <Option name="offset" value="0" type="QString"/>
             <Option name="offset_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
@@ -682,9 +683,9 @@
             <Option name="joinstyle" value="bevel" type="QString"/>
             <Option name="line_color" value="0,128,0,255,rgb:0,0.5019608,0,1" type="QString"/>
             <Option name="line_style" value="solid" type="QString"/>
-            <Option name="line_width" value="0.2" type="QString"/>
+            <Option name="line_width" value="0.3" type="QString"/>
             <Option name="line_width_unit" value="MM" type="QString"/>
-            <Option name="offset" value="-0.3" type="QString"/>
+            <Option name="offset" value="-0.4" type="QString"/>
             <Option name="offset_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="offset_unit" value="MM" type="QString"/>
             <Option name="ring_filter" value="0" type="QString"/>
@@ -728,7 +729,7 @@
             <Option name="line_style" value="solid" type="QString"/>
             <Option name="line_width" value="0.3" type="QString"/>
             <Option name="line_width_unit" value="MM" type="QString"/>
-            <Option name="offset" value="0.3" type="QString"/>
+            <Option name="offset" value="0.4" type="QString"/>
             <Option name="offset_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="offset_unit" value="MM" type="QString"/>
             <Option name="ring_filter" value="0" type="QString"/>
