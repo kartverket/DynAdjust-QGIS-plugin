@@ -153,7 +153,7 @@
           <Option type="Map">
             <Option name="align_dash_pattern" value="0" type="QString"/>
             <Option name="capstyle" value="square" type="QString"/>
-            <Option name="customdash" value="5;2" type="QString"/>
+            <Option name="customdash" value="2;1" type="QString"/>
             <Option name="customdash_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="customdash_unit" value="MM" type="QString"/>
             <Option name="dash_pattern_offset" value="0" type="QString"/>
@@ -162,7 +162,7 @@
             <Option name="draw_inside_polygon" value="0" type="QString"/>
             <Option name="joinstyle" value="bevel" type="QString"/>
             <Option name="line_color" value="0,0,255,255,rgb:0,0,1,1" type="QString"/>
-            <Option name="line_style" value="solid" type="QString"/>
+            <Option name="line_style" value="dash" type="QString"/>
             <Option name="line_width" value="0.3" type="QString"/>
             <Option name="line_width_unit" value="MM" type="QString"/>
             <Option name="offset" value="0" type="QString"/>
@@ -176,7 +176,7 @@
             <Option name="trim_distance_start_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
             <Option name="trim_distance_start_unit" value="MM" type="QString"/>
             <Option name="tweak_dash_pattern_on_corners" value="0" type="QString"/>
-            <Option name="use_custom_dash" value="0" type="QString"/>
+            <Option name="use_custom_dash" value="1" type="QString"/>
             <Option name="width_map_unit_scale" value="3x:0,0,0,0,0,0" type="QString"/>
           </Option>
           <data_defined_properties>
@@ -359,7 +359,7 @@
             </data_defined_properties>
             <layer id="{3eefdebc-cb18-458b-9a45-fbc9350bd5c5}" locked="0" pass="0" class="SimpleMarker" enabled="1">
               <Option type="Map">
-                <Option name="angle" value="180" type="QString"/>
+                <Option name="angle" value="0" type="QString"/>
                 <Option name="cap_style" value="square" type="QString"/>
                 <Option name="color" value="0,0,255,255,rgb:0,0,1,1" type="QString"/>
                 <Option name="horizontal_anchor_point" value="1" type="QString"/>

@@ -292,6 +292,7 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     d_marker_line = d_symbol.symbolLayer(1)
     assert d_marker_line.properties()["placements"] == "FirstVertex"
     d_arrow = d_marker_line.subSymbol().symbolLayer(0).properties()
+    assert d_arrow["angle"] == "0"
     assert d_arrow["name"] == "arrowhead"
     assert d_arrow["size"] == "3"
     assert d_arrow["offset"] == "-8,0"
@@ -317,10 +318,14 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
         .startswith("0,0,255,255")
     )
     a_symbol = measurement_categories["A"].symbol()
+    a_line_properties = a_symbol.symbolLayer(0).properties()
+    assert a_line_properties["line_style"] == hd_properties["line_style"]
+    assert a_line_properties["customdash"] == hd_properties["customdash"]
     assert a_symbol.symbolLayerCount() == 2
     a_marker_line = a_symbol.symbolLayer(1)
     assert a_marker_line.properties()["placements"] == "FirstVertex"
     a_arrow = a_marker_line.subSymbol().symbolLayer(0).properties()
+    assert d_arrow["angle"] == a_arrow["angle"]
     assert a_arrow["name"] == "arrowhead"
     assert a_arrow["size"] == "3"
     assert a_arrow["color"].startswith("0,0,255,255")
