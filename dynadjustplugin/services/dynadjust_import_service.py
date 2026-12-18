@@ -576,11 +576,9 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
     _run_dynadjust_command(
         [
             executable,
-            project_path.stem,
+            "-p",
+            str(project_path),
             "--quiet",
-            "--output-adj-msr",
-            "--export-xml-stn-file",
-            "--export-xml-msr-file",
         ],
         executable,
         project_path.parent,

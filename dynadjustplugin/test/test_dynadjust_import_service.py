@@ -860,11 +860,9 @@ def test_run_dynadjust_adjustment_uses_project_name_and_directory(
     def run_adjustment(arguments, **kwargs):
         assert arguments == [
             str(executable),
-            "network name",
+            "-p",
+            str(project_file.resolve()),
             "--quiet",
-            "--output-adj-msr",
-            "--export-xml-stn-file",
-            "--export-xml-msr-file",
         ]
         assert kwargs["cwd"] == str(project_directory)
         assert str(executable_directory) in kwargs["env"]["PATH"].split(
