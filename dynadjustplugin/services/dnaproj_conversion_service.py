@@ -90,6 +90,77 @@ class DnaProjectConversionService:
         project_path.write_text("".join(updated), encoding="utf-8")
         return True
 
+    def apply_xml_settings(
+        self,
+        project_file: str | Path,
+        xml_file: str | Path,
+    ) -> bool:
+        """Write settings edited in the ``.project.xml`` back to the project file.
+
+        Existing settings are updated and non-empty settings missing from the
+        project file are appended to their section.
+        Returns True if the project file was rewritten.
+        """
+        project_path = Path(project_file)
+        edited = {
+            section.get("name"): {
+                setting.get("name"): (setting.text or "").strip()
+                for setting in section.findall("Setting")
+            }
+            for section in ET.parse(xml_file).getroot().findall("Section")
+        }
+
+        updated: list[str] = []
+        current_section = None
+        changed = False
+        seen: set[str] = set()
+
+        def flush_missing() -> None:
+            nonlocal changed
+            if current_section not in edited:
+                return
+            if updated and not updated[-1].endswith("\n"):
+                updated[-1] += "\n"
+            # Insert before trailing blank lines so the section layout is kept.
+            position = len(updated)
+            while position > 0 and not updated[position - 1].strip():
+                position -= 1
+            for key, value in edited[current_section].items():
+                if key not in seen and value:
+                    updated.insert(position, "{} {}\n".format(key, value))
+                    position += 1
+                    changed = True
+
+        text = project_path.read_text(encoding="utf-8-sig")
+        for line in text.splitlines(keepends=True):
+            stripped = line.strip()
+            section_match = _SECTION_HEADER.match(stripped)
+            if section_match:
+                flush_missing()
+                current_section = section_match.group(1)
+                seen = set()
+            elif (
+                current_section in edited
+                and stripped
+                and not stripped.startswith("#")
+                and not re.fullmatch(r"[-\s]+", stripped)
+            ):
+                match = re.match(r"^([ \t]*)(\S+)([ \t]*)(.*?)(\r?\n?)$", line)
+                key = match.group(2)
+                seen.add(key)
+                new_value = edited[current_section].get(key)
+                if new_value is not None and new_value != match.group(4).strip():
+                    padding = match.group(3) or " "
+                    line = "{}{}{}{}{}".format(
+                        match.group(1), key, padding, new_value, match.group(5)
+                    )
+                    changed = True
+            updated.append(line)
+        flush_missing()
+        if changed:
+            project_path.write_text("".join(updated), encoding="utf-8")
+        return changed
+
     def convert(
         self,
         project_file: str | Path,
