@@ -136,6 +136,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             lambda _text: self._update_import_enabled(self._is_operation_running())
         )
         self._update_import_enabled()
+        self.pushButtonReset.clicked.connect(self.reset_inputs)
         self.pushButtonAdjust.clicked.connect(self.run_dynadjust_adjustment)
         self.pushButtonAddLayers.clicked.connect(self.add_layers_stn_msr)
         self.pushButtonAddLayersResults.clicked.connect(self.add_layers_results)
@@ -189,6 +190,22 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
         worker.finished.connect(worker.deleteLater)
         self._import_worker = worker
         worker.start()
+
+    def reset_inputs(self):
+        if self._is_operation_running():
+            return
+        for field in (
+            self.textEditStationFile,
+            self.textEditMeasureFile,
+            self.textEditGeoidFile,
+            self.textEditDnaFile,
+        ):
+            field.clear()
+        self.lineEditNetwork.clear()
+        self.comboBoxRR.setCurrentText(ReferenceFrameName.ETRS89_NOR.value)
+        self.settings_dialog.hide()
+        self.active_project_xml = None
+        self.active_import_inputs = None
 
     def run_dynadjust_adjustment(self):
         if self._import_worker is not None or self._adjust_worker is not None:
@@ -339,6 +356,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             self.comboBoxRR,
             self.pushButtonImport,
             self.pushButtonAdjust,
+            self.pushButtonReset,
             self.pushButtonAddLayers,
             self.button_box,
         ):
