@@ -861,7 +861,7 @@ def test_run_dynadjust_adjustment_uses_project_name_and_directory(
         assert arguments == [
             str(executable),
             "-p",
-            str(project_file.resolve()),
+            str(project_file.resolve().with_name("network name.adjust-run.dnaproj")),
             "--quiet",
         ]
         assert kwargs["cwd"] == str(project_directory)
