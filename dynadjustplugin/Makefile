@@ -37,15 +37,15 @@ LOCALES =
 # translation
 SOURCES = \
 	__init__.py \
-	dynadjustplugin.py dynadjustplugin_dialog.py
+	dynadjustplugin.py gui/dynadjustplugin_dialog.py
 
 PLUGINNAME = dynadjustplugin
 
 PY_FILES = \
 	__init__.py \
-	dynadjustplugin.py dynadjustplugin_dialog.py
+	dynadjustplugin.py gui/dynadjustplugin_dialog.py
 
-UI_FILES = dynadjustplugin_dialog_base.ui
+UI_FILES = gui/dynadjustplugin_dialog_base.ui
 
 EXTRAS = metadata.txt resources/kartverket_logo.png
 

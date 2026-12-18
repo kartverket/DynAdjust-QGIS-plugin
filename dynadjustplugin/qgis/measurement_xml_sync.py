@@ -133,7 +133,7 @@ def _text(value) -> str:
 
 
 def _ignore_text(value) -> str:
-    return "true" if _text(value).lower() in ("true", "1") else "false"
+    return "*" if _text(value).lower() in ("*", "true", "1") else ""
 
 
 def _set_ignore(measurement: ET.Element, text: str) -> None:

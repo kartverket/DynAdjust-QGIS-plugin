@@ -29,7 +29,7 @@ coordinate reference system, vector-layer APIs, and Qt event loop.
    dynadjustplugin/dynadjustplugin.py
        | registers menu/toolbar action and opens the dialog
        v
-   dynadjustplugin/dynadjustplugin_dialog.py
+   dynadjustplugin/gui/dynadjustplugin_dialog.py
        | coordinates user actions
        v
    controllers/DynAdjustPluginController
@@ -55,15 +55,15 @@ Responsibilities
    * - ``__init__.py`` and ``dynadjustplugin.py``
      - Expose ``classFactory`` to QGIS, create the plugin instance, register
        the menu and toolbar action, and show the main dialog.
-   * - ``dynadjustplugin_dialog.py``
+   * - ``gui/dynadjustplugin_dialog.py``
      - Present the main workflow, validate required selections, show progress
        and result messages, and coordinate import, adjustment, conversion,
        and layer-add actions. The form layout is defined in
-       ``dynadjustplugin_dialog_base.ui``.
-   * - ``settings_dialog.py``
+       ``gui/dynadjustplugin_dialog_base.ui``.
+   * - ``gui/settings_dialog.py``
      - Build a settings form from the project XML, provide file/folder
        browsing, and pass edited values to the controller. Its form is defined
-       in ``settings_dialog.ui``.
+       in ``gui/settings_dialog.ui``.
    * - ``controllers/dynadjust_plugin_controller.py``
      - Provide the dialog-facing facade for conversion, import, layer loading,
        and project settings operations.
@@ -155,6 +155,12 @@ adjustment uses the ``.dnaproj`` file shown in the main dialog. Project
 settings edited in the generated XML are not written back into that
 ``.dnaproj`` file.
 
+After adjustment, the service writes the results and outlier XML files. If an
+Outliers layer is already loaded for that project, it is replaced with the
+latest outlier measurements, and it stays loaded (empty) when the new
+adjustment has no outliers. An Outliers layer is not added automatically when
+none was loaded.
+
 Station edits and source data
 -----------------------------
 
@@ -168,6 +174,8 @@ watcher to the source DynaML XML:
 
 * Committed station geometry changes are written to the corresponding XML
   coordinates using an atomic file replacement.
+* LLH/LLh coordinates are decimal degrees in QGIS layers and packed
+  ``DD.MMSSssssss`` values in the DynaML XML.
 * Editing the station coordinate attributes updates the point geometry.
 * Station geometry changes refresh connected measurement line and point
   geometries.

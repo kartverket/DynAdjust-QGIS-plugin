@@ -87,13 +87,20 @@ class MeasurementLayerFactory:
             if ignore_index >= 0:
                 layer.setDefaultValueDefinition(
                     ignore_index,
-                    QgsDefaultValue("'false'"),
+                    QgsDefaultValue("''"),
                 )
                 layer.setEditorWidgetSetup(
                     ignore_index,
                     QgsEditorWidgetSetup(
                         "ValueMap",
-                        {"map": {"no": "false", "yes": "true"}},
+                        {
+                            # Empty values may be stored as NULL, so both show as "no".
+                            "map": [
+                                {"no": ""},
+                                {"no": "{2839923C-8B7D-419E-B84B-CA2FE9B80EC7}"},
+                                {"yes": "*"},
+                            ]
+                        },
                     ),
                 )
             _set_editor_widgets(layer, station_layer)

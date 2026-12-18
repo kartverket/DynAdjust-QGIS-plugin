@@ -7,10 +7,10 @@ name=Dynadjust plugin
 description=Dialog plugin template
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
-version=0.17
+version=0.27
 author=Kartverket
 email=sveinung.himle@kartverket.no
-about=Enter more info about your plugin here
+about=Very nice application made for all skills.
 
 tracker=Provide link to your bug tracker
 repository=Provide link to the code repository

@@ -5,7 +5,7 @@ from unittest.mock import Mock
 from qgis.PyQt import QtWidgets
 from qgis.PyQt.QtCore import QCoreApplication
 
-from dynadjustplugin.dynadjustplugin_dialog import dynadjustpluginDialog
+from dynadjustplugin.gui.dynadjustplugin_dialog import dynadjustpluginDialog
 
 
 def _wait_for_import(dialog):
@@ -247,6 +247,33 @@ def test_adjust_button_requires_a_selected_project(
         "Select or import a DNA project file before adjusting.",
     )
     controller.run_dynadjust_adjustment.assert_not_called()
+
+
+def test_adjustment_completion_refreshes_outlier_layer_after_writing_results(
+    monkeypatch,
+    qgis_app,
+):
+    project_file = "C:/data/network.dnaproj"
+    calls = []
+    controller = Mock()
+    controller.write_adjustment_results.side_effect = (
+        lambda selected_project: calls.append(("write", selected_project))
+    )
+    controller.refresh_adjustment_outlier_layers.side_effect = (
+        lambda selected_project: calls.append(("refresh", selected_project))
+    )
+    monkeypatch.setattr(QtWidgets.QMessageBox, "information", Mock())
+    dialog = dynadjustpluginDialog(controller=controller)
+
+    try:
+        dialog._finish_dynadjust_adjustment(project_file)
+    finally:
+        dialog.close()
+
+    assert calls == [
+        ("write", project_file),
+        ("refresh", project_file),
+    ]
 
 
 def test_adjust_button_reports_background_failure(monkeypatch, qgis_app):

@@ -10,6 +10,9 @@ from dynadjustplugin.models.network import (
     PointClusterRecord,
     StationRecord,
 )
+from dynadjustplugin.models.coordinate_format import (
+    packed_dms_to_decimal_degrees,
+)
 
 
 class DynAdjustXmlService:
@@ -119,6 +122,7 @@ class DynAdjustXmlService:
 
             coordinate_name = (coordinates.findtext("Name") or "").strip()
             name = (station.findtext("Name") or coordinate_name).strip()
+            coordinate_type = (station.findtext("Type") or "").strip()
             x_axis = (coordinates.findtext("XAxis") or "").strip()
             y_axis = (coordinates.findtext("YAxis") or "").strip()
             if not name or not x_axis or not y_axis:
@@ -126,6 +130,9 @@ class DynAdjustXmlService:
                     "A StationCoord element is missing its name or coordinates."
                 )
             try:
+                if coordinate_type.casefold() == "llh":
+                    x_axis = packed_dms_to_decimal_degrees(x_axis)
+                    y_axis = packed_dms_to_decimal_degrees(y_axis)
                 point_x, point_y = float(y_axis), float(x_axis)
             except ValueError as error:
                 raise ValueError(
@@ -135,7 +142,7 @@ class DynAdjustXmlService:
             record = StationRecord(
                 name=name,
                 constraints=(station.findtext("Constraints") or "").strip(),
-                coordinate_type=(station.findtext("Type") or "").strip(),
+                coordinate_type=coordinate_type,
                 coordinate_name=coordinate_name,
                 x_axis=x_axis,
                 y_axis=y_axis,
@@ -164,7 +171,12 @@ class DynAdjustXmlService:
             attributes = _flatten_measurement_attributes(measurement)
             attributes.pop("first", None)
             attributes.pop("second", None)
-            attributes["ignore"] = "false"
+            attributes["ignore"] = (
+                "*"
+                if (measurement.findtext("Ignore") or "").strip().lower()
+                in ("*", "true", "1")
+                else ""
+            )
             measurements.append(
                 MeasurementRecord(
                     type_code=type_code,

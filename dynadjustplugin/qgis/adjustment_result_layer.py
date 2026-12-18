@@ -1,6 +1,7 @@
 from qgis.core import QgsFeature, QgsGeometry, QgsPointXY
 
 from dynadjustplugin.models.adjustment_results import AdjustmentResults
+from dynadjustplugin.models.coordinate_format import packed_dms_to_decimal_degrees
 from dynadjustplugin.qgis.layer_factory import (
     create_double_field,
     create_memory_layer,
@@ -14,16 +15,19 @@ class AdjustmentResultLayerFactory:
     def create_coordinates(results: AdjustmentResults, name: str, crs):
         features = []
         for record in results.coordinates:
+            # The listing stores latitude/longitude as packed DD.MMSSsssss.
+            latitude = float(packed_dms_to_decimal_degrees(str(record.latitude)))
+            longitude = float(packed_dms_to_decimal_degrees(str(record.longitude)))
             feature = QgsFeature()
             feature.setGeometry(
-                QgsGeometry.fromPointXY(
-                    QgsPointXY(record.longitude, record.latitude)
-                )
+                QgsGeometry.fromPointXY(QgsPointXY(longitude, latitude))
             )
             feature.setAttributes(
                 [
                     record.station,
                     record.constraint,
+                    latitude,
+                    longitude,
                     record.h_ortho,
                     record.h_ellipsoid,
                     record.sd_e,
@@ -40,6 +44,8 @@ class AdjustmentResultLayerFactory:
             [
                 create_string_field("station"),
                 create_string_field("constraint"),
+                create_double_field("latitude"),
+                create_double_field("longitude"),
                 create_double_field("h_ortho"),
                 create_double_field("h_ellipsoid"),
                 create_double_field("sd_e"),
@@ -53,8 +59,12 @@ class AdjustmentResultLayerFactory:
 
     @staticmethod
     def create_measurements(results: AdjustmentResults, name: str, crs):
+        # The listing stores latitude/longitude as packed DD.MMSSsssss.
         points = {
-            record.station: QgsPointXY(record.longitude, record.latitude)
+            record.station: QgsPointXY(
+                float(packed_dms_to_decimal_degrees(str(record.longitude))),
+                float(packed_dms_to_decimal_degrees(str(record.latitude))),
+            )
             for record in results.coordinates
         }
         features = []

@@ -17,6 +17,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from dynadjustplugin.models.adjustment_results import (
     AdjustedCoordinate,
+    AdjustedMeasurement,
     AdjustmentResults,
 )
 from dynadjustplugin.models.enums import MeasurementType
@@ -30,6 +31,7 @@ from dynadjustplugin.services.dnaproj_conversion_service import (
 from dynadjustplugin.services.dynadjust_import_service import (
     add_adjustment_result_layers,
     add_stn_msr_layers,
+    refresh_adjustment_outlier_layers,
     read_confidence_interval,
     run_dynadjust_adjustment,
     run_dynadjust_import,
@@ -61,7 +63,7 @@ def _wait_for_point(layer, feature_id, expected_point):
     )
 
 
-def test_prepare_imported_project_sets_ignore_false_for_each_measurement(
+def test_prepare_imported_project_normalises_ignore_markers(
     tmp_path: Path,
 ):
     xml_file = tmp_path / "network.xml"
@@ -80,7 +82,42 @@ def test_prepare_imported_project_sets_ignore_false_for_each_measurement(
         measurement.findtext("Ignore")
         for measurement in ET.parse(xml_file).getroot().findall(".//DnaMeasurement")
     ]
-    assert ignores == ["false", "false"]
+    assert ignores == ["*", ""]
+
+
+def test_prepare_imported_project_preserves_packed_llh_coordinates(
+    tmp_path: Path,
+):
+    project_file = tmp_path / "network.dnaproj"
+    xml_file = tmp_path / "network.xml"
+    project_file.write_text("stn-msr-file network.xml\n", encoding="utf-8")
+    xml_file.write_text(
+        """<DnaXmlFormat>
+  <DnaStation><Name>upper</Name><Type>LLH</Type>
+    <StationCoord><XAxis>60.3012345678</XAxis><YAxis>-120.3045678901</YAxis></StationCoord>
+  </DnaStation>
+  <DnaStation><Name>mixed</Name><Type>LLh</Type>
+    <StationCoord><XAxis>-0.1234567890</XAxis><YAxis>10.0000000000</YAxis></StationCoord>
+  </DnaStation>
+  <DnaStation><Name>projected</Name><Type>XYZ</Type>
+    <StationCoord><XAxis>60.3012345678</XAxis><YAxis>20</YAxis></StationCoord>
+  </DnaStation>
+</DnaXmlFormat>""",
+        encoding="utf-8",
+    )
+
+    dynadjust_import_service._prepare_imported_project(project_file, xml_file)
+
+    root = ET.parse(xml_file).getroot()
+    stations = {
+        station.findtext("Name"): station
+        for station in root.findall(".//DnaStation")
+    }
+    assert stations["upper"].findtext("StationCoord/XAxis") == "60.3012345678"
+    assert stations["upper"].findtext("StationCoord/YAxis") == "-120.3045678901"
+    assert stations["mixed"].findtext("StationCoord/XAxis") == "-0.1234567890"
+    assert stations["mixed"].findtext("StationCoord/YAxis") == "10.0000000000"
+    assert stations["projected"].findtext("StationCoord/XAxis") == "60.3012345678"
 
 
 def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_app):
@@ -266,13 +303,17 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     ignore_index = gps_layer.fields().indexFromName("ignore")
     assert ignore_index >= 0
     gps_feature = next(gps_layer.getFeatures())
-    assert gps_feature["ignore"] == "false"
+    assert gps_feature["ignore"] == ""
     assert (
-        gps_layer.defaultValueDefinition(ignore_index).expression() == "'false'"
+        gps_layer.defaultValueDefinition(ignore_index).expression() == "''"
     )
     ignore_widget = gps_layer.editorWidgetSetup(ignore_index)
     assert ignore_widget.type() == "ValueMap"
-    assert ignore_widget.config()["map"] == {"no": "false", "yes": "true"}
+    assert ignore_widget.config()["map"] == [
+        {"no": ""},
+        {"no": "{2839923C-8B7D-419E-B84B-CA2FE9B80EC7}"},
+        {"yes": "*"},
+    ]
     assert all(
         measurement_type.description in angle_direction_distance_layer.name()
         for measurement_type in (
@@ -438,8 +479,8 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
         "CCC",
         "LLH",
         "AAA-coordinate",
-        "10",
-        "20",
+        "10.0000000000",
+        "20.0000000000",
         "100",
         "32N",
         "Alpha station",
@@ -461,8 +502,8 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
         xml_declaration=True,
     )
     xml_changed_feature = _wait_for_point(stations, station.id(), (21, 11))
-    assert xml_changed_feature["x_axis"] == "11"
-    assert xml_changed_feature["y_axis"] == "21"
+    assert xml_changed_feature["x_axis"] == "11.0000000000"
+    assert xml_changed_feature["y_axis"] == "21.0000000000"
     xml_changed_line = next(gps_layer.getFeatures()).geometry().asPolyline()
     assert (xml_changed_line[0].x(), xml_changed_line[0].y()) == (21, 11)
     xml_changed_point = point_observation_layer.getFeature(
@@ -485,11 +526,11 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
         for item in updated_xml.findall(".//DnaStation")
         if item.findtext("Name") == "AAA"
     )
-    assert updated_station.findtext("StationCoord/XAxis") == "15.0"
-    assert updated_station.findtext("StationCoord/YAxis") == "25.0"
+    assert updated_station.findtext("StationCoord/XAxis") == "15.0000000000"
+    assert updated_station.findtext("StationCoord/YAxis") == "25.0000000000"
     updated_feature = stations.getFeature(station.id())
-    assert updated_feature["x_axis"] == "15.0"
-    assert updated_feature["y_axis"] == "25.0"
+    assert updated_feature["x_axis"] == "15.0000000000"
+    assert updated_feature["y_axis"] == "25.0000000000"
     updated_measurement = next(gps_layer.getFeatures())
     updated_line = updated_measurement.geometry().asPolyline()
     assert (updated_line[0].x(), updated_line[0].y()) == (25, 15)
@@ -516,13 +557,15 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
         for item in updated_xml.findall(".//DnaStation")
         if item.findtext("Name") == "AAA"
     )
+    assert updated_station.findtext("StationCoord/XAxis") == "16.0000000000"
+    assert updated_station.findtext("StationCoord/YAxis") == "25.0000000000"
     updated_station.find("StationCoord/XAxis").text = "18"
     updated_station.find("StationCoord/YAxis").text = "26"
     updated_xml.write(measurement_file, encoding="utf-8", xml_declaration=True)
 
     xml_edited_station = _wait_for_point(stations, station.id(), (26, 18))
-    assert xml_edited_station["x_axis"] == "18"
-    assert xml_edited_station["y_axis"] == "26"
+    assert xml_edited_station["x_axis"] == "18.0000000000"
+    assert xml_edited_station["y_axis"] == "26.0000000000"
     xml_edited_line = next(gps_layer.getFeatures()).geometry().asPolyline()
     assert (xml_edited_line[0].x(), xml_edited_line[0].y()) == (26, 18)
 
@@ -606,8 +649,8 @@ def test_adjustment_results_replace_existing_station_coordinates(
     feature = next(original_station_layer.getFeatures())
     point = feature.geometry().asPoint()
     assert (point.x(), point.y()) == (21.0, 11.0)
-    assert feature["x_axis"] == "11.0"
-    assert feature["y_axis"] == "21.0"
+    assert feature["x_axis"] == "11.0000000000"
+    assert feature["y_axis"] == "21.0000000000"
     assert feature["height"] == "110"
     assert layers[0] is original_station_layer
     assert skipped == 0
@@ -618,6 +661,61 @@ def test_adjustment_results_replace_existing_station_coordinates(
         for node in group.findLayers()
         if node.layer() is not None
     ] == ["Stations (network)"]
+
+
+def test_refresh_adjustment_outlier_layer_replaces_or_removes_stale_data(
+    tmp_path: Path,
+    qgis_app,
+):
+    project = QgsProject()
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
+    project_file = tmp_path / "network.dnaproj"
+    coordinates = (
+        AdjustedCoordinate("AAA", "CCC", 10, 20, 100, 101, 0.1, 0.2, 0.3),
+        AdjustedCoordinate("BBB", "CCC", 11, 21, 110, 111, 0.1, 0.2, 0.3),
+    )
+
+    def measurement(value):
+        return AdjustedMeasurement(
+            "S",
+            "AAA",
+            "BBB",
+            "",
+            "",
+            value,
+            value,
+            0.0,
+            0.1,
+            0.1,
+            0.1,
+            1.0,
+            1.0,
+            True,
+        )
+
+    old_results = AdjustmentResults(coordinates, (measurement("old"),))
+    old_layer = AdjustmentResultLayerFactory.create_measurements(
+        old_results,
+        "Outliers (network)",
+        project.crs(),
+    )
+    group = project.layerTreeRoot().insertGroup(0, "network")
+    project.addMapLayer(old_layer, False)
+    group.addLayer(old_layer)
+
+    outliers_path = tmp_path / "network.outliers.xml"
+    AdjustmentResults(coordinates, (measurement("new"),)).write(outliers_path)
+    assert refresh_adjustment_outlier_layers(project_file, project)
+
+    refreshed_layers = project.mapLayersByName("Outliers (network)")
+    assert len(refreshed_layers) == 1
+    refreshed_layer = refreshed_layers[0]
+    assert refreshed_layer.id() != old_layer.id()
+    assert next(refreshed_layer.getFeatures())["measured"] == "new"
+
+    AdjustmentResults(coordinates, ()).write(outliers_path)
+    assert refresh_adjustment_outlier_layers(project_file, project)
+    assert len(project.mapLayersByName("Outliers (network)")) == 1
 
 
 def test_run_dynadjust_import_returns_project_used_to_load_export(

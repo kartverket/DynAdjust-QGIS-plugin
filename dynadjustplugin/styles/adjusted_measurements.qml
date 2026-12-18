@@ -3,7 +3,7 @@
   <renderer-v2 forceraster="0" enableorderby="0" type="categorizedSymbol" attr="outlier" symbollevels="0" referencescale="-1">
     <categories>
       <category render="true" symbol="0" value="yes" label="Outlier" type="string"/>
-      <category render="true" symbol="1" value="" label="Other" type="string"/>
+      <category render="false" symbol="1" value="" label="Other" type="string"/>
     </categories>
     <symbols>
       <symbol name="0" frame_rate="10" force_rhr="0" type="line" alpha="1" is_animated="0" clip_to_extent="1">

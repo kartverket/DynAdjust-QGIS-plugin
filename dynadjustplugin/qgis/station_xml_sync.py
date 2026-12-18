@@ -15,6 +15,11 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QFileSystemWatcher, QTimer
 
+from dynadjustplugin.models.coordinate_format import (
+    decimal_degrees_to_packed_dms,
+    packed_dms_to_decimal_degrees,
+)
+
 ErrorHandler = Callable[[str, str], None]
 
 # layer field -> path of the XML element below DnaStation
@@ -60,6 +65,10 @@ def connect_station_xml_sync(
     station_names_by_feature = {
         feature.id(): feature["name"] for feature in layer.getFeatures()
     }
+    feature_ids_by_station = {
+        station_name: feature_id
+        for feature_id, station_name in station_names_by_feature.items()
+    }
     x_axis_index = layer.fields().indexFromName("x_axis")
     y_axis_index = layer.fields().indexFromName("y_axis")
     sync_state = {"updating_attributes": False, "loading_xml": False}
@@ -78,15 +87,15 @@ def connect_station_xml_sync(
     def update_xml(_layer_id, geometries):
         try:
             latest_tree = _parse_xml(xml_path)
-            latest_coords = {
-                _station_name(station): station.find("StationCoord")
+            latest_stations = {
+                _station_name(station): station
                 for station in latest_tree.findall(".//DnaStation")
             }
             changed_station_names = set()
             for feature_id, geometry in geometries.items():
                 station_name = station_names_by_feature.get(feature_id)
-                coordinates = latest_coords.get(station_name)
-                if station_name is None or coordinates is None:
+                station = latest_stations.get(station_name)
+                if station_name is None or station is None:
                     raise ValueError(
                         "Could not match an edited station to its XML record."
                     )
@@ -94,6 +103,19 @@ def connect_station_xml_sync(
                     raise ValueError("A station was moved to an empty geometry.")
 
                 point = geometry.asPoint()
+                x_axis = repr(point.y())
+                y_axis = repr(point.x())
+                if (station.findtext("Type") or "").strip().casefold() == "llh":
+                    x_axis = decimal_degrees_to_packed_dms(x_axis)
+                    y_axis = decimal_degrees_to_packed_dms(y_axis)
+
+                coordinates = station.find("StationCoord")
+                if coordinates is None:
+                    raise ValueError(
+                        "Station {!r} has no StationCoord element.".format(
+                            station_name
+                        )
+                    )
                 x_axis_element = coordinates.find("XAxis")
                 y_axis_element = coordinates.find("YAxis")
                 if x_axis_element is None or y_axis_element is None:
@@ -102,8 +124,8 @@ def connect_station_xml_sync(
                             station_name
                         )
                     )
-                x_axis_element.text = repr(point.y())
-                y_axis_element.text = repr(point.x())
+                x_axis_element.text = x_axis
+                y_axis_element.text = y_axis
                 changed_station_names.add(station_name)
 
             if not changed_station_names:
@@ -150,6 +172,27 @@ def connect_station_xml_sync(
                         )
                     )
                 for field_name, text in field_values.items():
+                    if field_name not in {"x_axis", "y_axis"}:
+                        _set_station_text(
+                            station,
+                            _STATION_FIELD_PATHS[field_name],
+                            text,
+                        )
+
+                if "type" in field_values:
+                    feature = layer.getFeature(feature_ids_by_station[station_name])
+                    for axis in ("x_axis", "y_axis"):
+                        field_values.setdefault(axis, _attribute_text(feature[axis]))
+
+                coordinate_type = (
+                    (station.findtext("Type") or "").strip().casefold()
+                )
+                for field_name in ("x_axis", "y_axis"):
+                    text = field_values.get(field_name)
+                    if text is None:
+                        continue
+                    if coordinate_type == "llh":
+                        text = decimal_degrees_to_packed_dms(text)
                     _set_station_text(station, _STATION_FIELD_PATHS[field_name], text)
             _write_xml_atomically(latest_tree, xml_path)
         except (ET.ParseError, OSError, ValueError) as error:
@@ -228,18 +271,25 @@ def connect_station_xml_sync(
 
         try:
             updated_tree = _parse_xml(xml_path)
-            updated_coords = {
-                _station_name(station): station.find("StationCoord")
+            updated_stations = {
+                _station_name(station): station
                 for station in updated_tree.findall(".//DnaStation")
             }
             geometry_updates = {}
             attribute_updates = {}
             for feature in layer.getFeatures():
                 station_name = feature["name"]
-                coordinates = updated_coords.get(station_name)
-                if coordinates is None:
+                station = updated_stations.get(station_name)
+                if station is None:
                     raise ValueError(
                         "Station {!r} is missing from the updated XML.".format(
+                            station_name
+                        )
+                    )
+                coordinates = station.find("StationCoord")
+                if coordinates is None:
+                    raise ValueError(
+                        "Station {!r} has no StationCoord element.".format(
                             station_name
                         )
                     )
@@ -250,6 +300,9 @@ def connect_station_xml_sync(
                         "Station {!r} has incomplete coordinates.".format(station_name)
                     )
                 try:
+                    if (station.findtext("Type") or "").strip().casefold() == "llh":
+                        x_axis = packed_dms_to_decimal_degrees(x_axis)
+                        y_axis = packed_dms_to_decimal_degrees(y_axis)
                     x, y = float(x_axis), float(y_axis)
                 except ValueError as error:
                     raise ValueError(

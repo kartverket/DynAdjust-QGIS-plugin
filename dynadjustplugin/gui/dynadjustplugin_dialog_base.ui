@@ -327,13 +327,6 @@
             </widget>
            </item>
            <item>
-            <widget class="QPushButton" name="pushButtonAddLayersOutliers">
-             <property name="text">
-              <string>Add layers outliers...</string>
-             </property>
-            </widget>
-           </item>
-           <item>
             <spacer name="horizontalSpacerLayers">
              <property name="orientation">
               <enum>Qt::Orientation::Horizontal</enum>

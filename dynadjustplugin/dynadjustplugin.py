@@ -24,7 +24,7 @@ from qgis.core import QgsProject
 from xml.etree.ElementTree import ParseError
 
 # Import the code for the dialog
-from .dynadjustplugin_dialog import dynadjustpluginDialog
+from .gui.dynadjustplugin_dialog import dynadjustpluginDialog
 from .services.dynadjust_import_service import add_stn_msr_layers
 import os.path
 

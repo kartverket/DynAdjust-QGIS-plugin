@@ -11,7 +11,7 @@ from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox
 
 # Imported under a neutral name for concise test references.
 from dynadjustplugin.models.enums import ReferenceFrameName
-from dynadjustplugin.dynadjustplugin_dialog import (
+from dynadjustplugin.gui.dynadjustplugin_dialog import (
     dynadjustpluginDialog as PluginDialog,
 )
 

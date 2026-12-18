@@ -1,4 +1,4 @@
-from dynadjustplugin.settings_dialog import SettingsDialog
+from dynadjustplugin.gui.settings_dialog import SettingsDialog
 
 
 def test_load_project_xml_uses_form_layout_and_replaces_rows(tmp_path, qgis_app):

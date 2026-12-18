@@ -100,7 +100,7 @@ def add_adjustment_result_layers(
         measurement_xml,
     )
     existing_station_layer = _find_station_layer(project, project_path.stem)
-    return _add_network_layers(
+    result_layers, skipped = _add_network_layers(
         measurement_xml,
         network,
         project,
@@ -115,6 +115,41 @@ def add_adjustment_result_layers(
         station_layer_override=existing_station_layer,
         confidence=confidence,
     )
+    result_layers.extend(_add_results_xml_layers(project_path, project))
+    return result_layers, skipped
+
+
+def _add_results_xml_layers(
+    project_path: Path,
+    project: QgsProject,
+) -> list[QgsVectorLayer]:
+    """Add adjusted coordinates and measurements (outliers flagged) layers."""
+    if (project_path.parent / "{}.simult.adj".format(project_path.stem)).is_file():
+        write_adjustment_results(project_path)
+    results_path = _results_xml_path(project_path)
+    if not results_path.is_file():
+        return []
+    results = AdjustmentResults.read(results_path)
+
+    layers = [
+        AdjustmentResultLayerFactory.create_coordinates(
+            results, "Adjusted coordinates ({})".format(project_path.stem), project.crs()
+        ),
+        AdjustmentResultLayerFactory.create_measurements(
+            results,
+            "Adjusted measurements ({})".format(project_path.stem),
+            project.crs(),
+        ),
+    ]
+    root = project.layerTreeRoot()
+    group = root.findGroup(project_path.stem)
+    if group is None:
+        group = root.insertGroup(0, project_path.stem)
+    for layer in reversed(layers):
+        _remove_layers_named(project, group, layer.name())
+        project.addMapLayer(layer, False)
+        group.insertLayer(0, layer)
+    return layers
 
 
 def _results_xml_path(project_path: Path) -> Path:
@@ -145,28 +180,43 @@ def write_adjustment_results(project_file: str | Path) -> Path:
     return xml_path
 
 
-def add_adjustment_outlier_layers(
+def refresh_adjustment_outlier_layers(
     project_file: str | Path,
     project: QgsProject,
-) -> list[QgsVectorLayer]:
-    """Add a layer with only the outlier measurements of the adjustment."""
+) -> bool:
+    """Refresh the Outliers layer if it is already loaded in the project."""
     project_path = Path(project_file).expanduser().resolve()
-    write_adjustment_results(project_path)
-    outliers = AdjustmentResults.read(_outliers_xml_path(project_path))
-    if not outliers.measurements:
-        return []
+    group = project.layerTreeRoot().findGroup(project_path.stem)
+    layer_name = "Outliers ({})".format(project_path.stem)
+    if group is None or not any(
+        node.layer() is not None and node.layer().name() == layer_name
+        for node in group.findLayers()
+    ):
+        return False
 
+    outliers = AdjustmentResults.read(_outliers_xml_path(project_path))
+    _replace_adjustment_outlier_layer(project_path, project, outliers)
+    return True
+
+
+def _replace_adjustment_outlier_layer(
+    project_path: Path,
+    project: QgsProject,
+    outliers: AdjustmentResults,
+) -> QgsVectorLayer:
+    layer_name = "Outliers ({})".format(project_path.stem)
     layer = AdjustmentResultLayerFactory.create_measurements(
-        outliers, "Outliers ({})".format(project_path.stem), project.crs()
+        outliers, layer_name, project.crs()
     )
+
     root = project.layerTreeRoot()
     group = root.findGroup(project_path.stem)
     if group is None:
         group = root.insertGroup(0, project_path.stem)
-    _remove_layers_named(project, group, layer.name())
+    _remove_layers_named(project, group, layer_name)
     project.addMapLayer(layer, False)
     group.insertLayer(0, layer)
-    return [layer]
+    return layer
 
 
 def update_stations_from_adjustment(
@@ -332,8 +382,8 @@ def run_dynadjust_import(
         "-r",
         reference_frame.strip(),
     ]
-    if geoid_path is not None:
-        arguments.extend(["-g", str(geoid_path)])
+    # import's -g expects a DNA geoid file, not an NTv2 .gsb; the .gsb is
+    # recorded as the project's ntv2-file instead.
     _run_dynadjust_command(
         arguments,
         executable,
@@ -355,6 +405,11 @@ def run_dynadjust_import(
                 exported_xml
             )
         )
+    if geoid_path is not None and geoid_path.parent != output_directory:
+        # Keep the grid next to the project, wherever it was picked from.
+        local_geoid = output_directory / geoid_path.name
+        shutil.copy2(geoid_path, local_geoid)
+        geoid_path = local_geoid
     _prepare_imported_project(exported_project, exported_xml, geoid_path)
     return exported_project
 
@@ -389,6 +444,10 @@ def _prepare_imported_project(
                     "{:<35}{}{}".format("ntv2-file", geoid_file, newline)
                 )
                 replaced_geoid = True
+            continue
+        if geoid_file is not None and re.match(r"^\s*geo-file(\s|$)", line):
+            # A bare geo-file name is resolved against the input folder on
+            # re-import and fails with "The file does not exist".
             continue
         xml_match = re.match(r"^(\s*stn-msr-file\s+)\S.*?(\r?\n?)$", line)
         if xml_match is not None:
@@ -437,7 +496,9 @@ def _set_all_measurements_included(xml_file: Path) -> None:
             else:
                 index = list(measurement).index(type_element) + 1
                 measurement.insert(index, ignore)
-        ignore.text = "false"
+        ignore.text = (
+            "*" if (ignore.text or "").strip().lower() in ("*", "true", "1") else ""
+        )
     tree.write(xml_file, encoding="utf-8", xml_declaration=True)
 
 
