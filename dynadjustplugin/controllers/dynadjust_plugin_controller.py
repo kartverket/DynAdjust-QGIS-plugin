@@ -100,6 +100,24 @@ class DynAdjustPluginController:
         values: dict[int, str | bool],
     ) -> None:
         self._settings_service.save(project, xml_file, values)
+        xml_path = Path(xml_file)
+        # The XML records the .dnaproj it was converted from; fall back to
+        # the "<name>.project.xml" naming convention.
+        candidates = []
+        if project.source:
+            candidates.append(xml_path.with_name(Path(project.source).name))
+        if xml_path.name.lower().endswith(".project.xml"):
+            candidates.append(
+                xml_path.with_name(xml_path.name[: -len(".project.xml")] + ".dnaproj")
+            )
+        dnaproj = next((path for path in candidates if path.is_file()), None)
+        if dnaproj is not None:
+            try:
+                DnaProjectConversionService().apply_xml_settings(dnaproj, xml_path)
+            except (OSError, ValueError) as error:
+                raise ProjectSettingsSaveError(
+                    "Unable to update {}: {}".format(dnaproj, error)
+                ) from error
 
 
 __all__ = [

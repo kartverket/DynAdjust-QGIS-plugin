@@ -573,20 +573,60 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
         )
 
     executable = _find_dynadjust_adjust_executable()
-    _run_dynadjust_command(
-        [
-            executable,
-            project_path.stem,
-            "--quiet",
-            "--output-adj-msr",
-            "--export-xml-stn-file",
-            "--export-xml-msr-file",
-        ],
-        executable,
-        project_path.parent,
-        "adjustment",
+    # adjust ignores command line options when given a project file and
+    # rewrites that file, so run it on a copy with the options the plugin needs.
+    run_project = project_path.with_name(
+        "{}.adjust-run.dnaproj".format(project_path.stem)
     )
+    run_project.write_text(
+        _with_adjust_output_settings(project_path.read_text(encoding="utf-8-sig")),
+        encoding="utf-8",
+    )
+    try:
+        _run_dynadjust_command(
+            [
+                executable,
+                "-p",
+                str(run_project),
+                "--quiet",
+            ],
+            executable,
+            project_path.parent,
+            "adjustment",
+        )
+    finally:
+        run_project.unlink(missing_ok=True)
     return project_path
+
+
+_ADJUST_OUTPUT_SETTINGS = (
+    "output-adj-msr",
+    "export-xml-stn-file",
+    "export-xml-msr-file",
+)
+
+
+def _with_adjust_output_settings(text: str) -> str:
+    """Enable the adjustment listing and XML exports in project file text."""
+    lines = text.splitlines(keepends=True)
+    missing = list(_ADJUST_OUTPUT_SETTINGS)
+    for index, line in enumerate(lines):
+        match = re.match(r"^(\s*)(\S+)(\s+)(\S.*?)?(\r?\n?)$", line)
+        if match is None or match.group(2) not in missing:
+            continue
+        missing.remove(match.group(2))
+        lines[index] = "{}{}{}yes{}".format(
+            match.group(1), match.group(2), match.group(3), match.group(5)
+        )
+    if missing:
+        position = next(
+            (i + 1 for i, line in enumerate(lines) if line.startswith("#output")),
+            len(lines),
+        )
+        if lines and not lines[position - 1].endswith("\n"):
+            lines[position - 1] += "\n"
+        lines[position:position] = ["{} yes\n".format(key) for key in missing]
+    return "".join(lines)
 
 
 def _project_xml_input(project_file: Path) -> Path | None:
