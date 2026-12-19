@@ -376,6 +376,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
                 for kind in ("stn", "msr")
             )
         self.pushButtonAddLayersResults.setEnabled(has_results and not busy)
+        self.pushButtonAddLayers.setEnabled(bool(project_text) and not busy)
 
     def _is_operation_running(self):
         return self._import_worker is not None or self._adjust_worker is not None

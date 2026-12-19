@@ -1,0 +1,108 @@
+# Changelog
+
+Generated from git history by `scripts/generate_changelog.py`.
+
+## v0.36 - 2026-12-18
+
+- Testing settings provblem
+- New encapsulate adjust command
+- Fixing setting sync
+- Swap two buttons
+- Reset button
+- Handling outliers
+- Adjustment to point observation
+- Symbols for point measure
+- Separate symbols
+- Changes to symbols and lines
+- Add measurement from total station to same layer
+- Changes to line styles
+- Refresh error layers after adjustment
+- Tests works locally
+- Fixed bugs with outliers
+- Replace existing layers
+- Change label size
+- Shows pointsnames from Stations layer
+- Analysis, errors and outliers added to xml (#8)
+- Adjustment is implemented (#7)
+- Add layers into QGIS
+- Endra katalog (#5)
+- Change in GUI
+- Add resurces from services
+- Test
+- Testing
+- Rebase
+- Runs on release
+- Version 1.0
+- Add condition to create release step in workflow
+- Simplify zip command in workflow
+- Enable zipping of dynadjustplugin for deployment
+- Simplify zip creation in workflow
+- Runs on dev
+- Test
+- publish dev
+
+## v0.28 - 2026-12-03
+
+- Test again
+- Dragon
+- Testing buttons
+- Open stationsfiles
+- Test GUI
+- Testing once again
+- Testing GUI
+- GUI change
+- Rebasing
+- Add release event trigger to workflow
+- Add release creation and asset upload steps
+- Delete .github/workflows/release.yml
+- Refactor GitHub Actions to upload release assets
+- Restore upload release asset step in main.yml
+- Disable zip file tests in main.yml
+- Update workflow to build and zip plugin correctly
+- Remove commented build step from workflow
+- Install Qt resource compiler in main.yml
+- Update main.yml
+- Remove redundant dclean command from workflow
+- Update main.yml
+- Add cleanup step before building plugin ZIP
+- Add automatic deployment step to workflow
+- Comment out Build plugin and release steps
+- Refactor release creation and asset upload steps
+- Refactor release creation and asset upload steps
+- Automate confirmation for pb_tool deploy
+- Modify pb_tool deploy command in workflow
+- Update GitHub Actions workflow permissions
+- Clean up workflow by removing unused steps
+- Refactor GitHub Actions workflow for plugin build
+- Update main.yml to comment out pb_tool deploy
+- Update Qt tools installation in workflow
+- Update main.yml
+- Enable installation of Qt tools in workflow
+- Comment out Qt tools installation step
+- Modify Qt tools installation in workflow
+- Install Qt tools in GitHub Actions workflow
+- Compile resources using pyrcc6
+- resources.py included
+- Enhance cleanup process in GitHub Actions workflow
+- Modify deploy command to include echo confirmation
+- Clean up workflow by removing commented commands
+- Update deployment command in workflow
+- Add step to delete deployed plugin
+- Fix indentation and clean up workflow steps
+- Update workflow to include zipping of plugin resources
+- Simplify GitHub Actions workflow for plugin deployment
+- Refactor resource compilation in workflow
+- Update main.yml
+- Update main.yml
+- Update deployment step in main.yml
+- Clean
+- dclean
+- Run at all branches
+- Add codeowner
+- Move github actions
+- Add action
+- Update skeleton
+- Add new files
+- New files added
+- py scripts added
+- Initial commit
