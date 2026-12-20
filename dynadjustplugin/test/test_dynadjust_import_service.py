@@ -868,6 +868,7 @@ def test_run_dynadjust_adjustment_uses_project_name_and_directory(
         assert str(executable_directory) in kwargs["env"]["PATH"].split(
             os.pathsep
         )
+        (project_directory / "network name.simult.adj.msr.xml").write_text("")
         return subprocess.CompletedProcess(arguments, 0, "", "")
 
     monkeypatch.setattr(

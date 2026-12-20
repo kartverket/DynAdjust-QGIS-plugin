@@ -602,6 +602,24 @@ def run_dynadjust_adjustment(project_file: str | Path) -> Path:
         )
     finally:
         run_project.unlink(missing_ok=True)
+    if not (
+        project_path.parent / "{}.simult.adj.msr.xml".format(project_path.stem)
+    ).is_file():
+        # adjust does not read export-xml-msr-file from a project file, only
+        # from the command line, so repeat the adjustment with the option.
+        _run_dynadjust_command(
+            [
+                executable,
+                project_path.stem,
+                "--quiet",
+                "--output-adj-msr",
+                "--export-xml-stn-file",
+                "--export-xml-msr-file",
+            ],
+            executable,
+            project_path.parent,
+            "adjustment",
+        )
     return project_path
 
 
