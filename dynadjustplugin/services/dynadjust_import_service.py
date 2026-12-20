@@ -238,6 +238,12 @@ def update_stations_from_adjustment(
     measurement_xml = project_path.parent / "{}.simult.adj.msr.xml".format(
         project_path.stem
     )
+    missing = [path for path in (station_xml, measurement_xml) if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            "Adjustment results not found; run the adjustment first. "
+            "Missing: {}".format(", ".join(path.name for path in missing))
+        )
     network = DynAdjustXmlService().load_adjustment_results(
         station_xml,
         measurement_xml,
