@@ -32,10 +32,19 @@ from dynadjustplugin.services.dynadjust_import_service import (
     add_adjustment_result_layers,
     add_stn_msr_layers,
     refresh_adjustment_outlier_layers,
+    read_a_priori_stdev,
     read_confidence_interval,
     run_dynadjust_adjustment,
     run_dynadjust_import,
 )
+
+
+def test_read_a_priori_stdev_defaults_to_one(tmp_path):
+    project_file = tmp_path / "network.dnaproj"
+    project_file.write_text("a-priori-stdev 2.5\n", encoding="utf-8")
+    assert read_a_priori_stdev(project_file) == 2.5
+    project_file.write_text("", encoding="utf-8")
+    assert read_a_priori_stdev(project_file) == 1.0
 
 
 def test_read_confidence_interval_uses_project_setting_as_fraction(tmp_path):

@@ -76,6 +76,23 @@ def read_confidence_interval(project_file: str | Path) -> float:
     return confidence
 
 
+DEFAULT_A_PRIORI_STDEV = 1.0
+
+
+def read_a_priori_stdev(project_file: str | Path) -> float:
+    """Return the project's ``a-priori-stdev`` setting (placeholder, unused)."""
+    for line in Path(project_file).read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^\s*a-priori-stdev\s+(\S+)", line)
+        if match is not None:
+            try:
+                return float(match.group(1))
+            except ValueError as error:
+                raise ValueError(
+                    "Invalid a-priori-stdev in project: {}".format(match.group(1))
+                ) from error
+    return DEFAULT_A_PRIORI_STDEV
+
+
 def add_adjustment_result_layers(
     project_file: str | Path,
     project: QgsProject,

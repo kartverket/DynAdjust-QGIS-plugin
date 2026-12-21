@@ -11,6 +11,10 @@ from xsdata.formats.dataclass.serializers import XmlSerializer
 from xsdata.formats.dataclass.serializers.config import SerializerConfig
 
 from dynadjustplugin.models import DnaProject
+from dynadjustplugin.models.dnaproj_xml import DnaProjectSection, DnaProjectSetting
+
+A_PRIORI_STDEV = "a-priori-stdev"
+DEFAULT_A_PRIORI_STDEV = "1.0"
 
 _BOOLEAN_VALUES = {"yes", "no", "true", "false"}
 _INTEGER_VALUE = re.compile(r"[+-]?\d+")
@@ -34,9 +38,30 @@ class ProjectSettingsSaveError(RuntimeError):
 class ProjectSettingsService:
     def load(self, xml_file: str | Path) -> DnaProject:
         try:
-            return XmlParser().parse(str(xml_file), DnaProject)
+            project = XmlParser().parse(str(xml_file), DnaProject)
         except (OSError, ParserError, ValueError) as error:
             raise ProjectSettingsLoadError(str(error)) from error
+        self._ensure_a_priori_stdev(project)
+        return project
+
+    @staticmethod
+    def _ensure_a_priori_stdev(project: DnaProject) -> None:
+        """Offer the placeholder a-priori-stdev setting when the file lacks it."""
+        if any(
+            setting.name == A_PRIORI_STDEV
+            for section in project.section
+            for setting in section.setting
+        ):
+            return
+        section = next(
+            (item for item in project.section if item.name == "adjust"), None
+        )
+        if section is None:
+            section = DnaProjectSection(name="adjust")
+            project.section.append(section)
+        section.setting.append(
+            DnaProjectSetting(name=A_PRIORI_STDEV, value=DEFAULT_A_PRIORI_STDEV)
+        )
 
     def save(
         self,
