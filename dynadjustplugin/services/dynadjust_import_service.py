@@ -77,6 +77,8 @@ def read_confidence_interval(project_file: str | Path) -> float:
 
 
 DEFAULT_A_PRIORI_STDEV = 1.0
+MEASUREMENTS_GROUP_NAME = "Measurements"
+RESULTS_GROUP_NAME = "Results"
 
 
 def read_a_priori_stdev(project_file: str | Path) -> float:
@@ -165,7 +167,7 @@ def _add_results_xml_layers(
     for layer in reversed(layers):
         _remove_layers_named(project, group, layer.name())
         project.addMapLayer(layer, False)
-        group.insertLayer(0, layer)
+        _get_subgroup(group, RESULTS_GROUP_NAME).insertLayer(0, layer)
     return layers
 
 
@@ -232,7 +234,7 @@ def _replace_adjustment_outlier_layer(
         group = root.insertGroup(0, project_path.stem)
     _remove_layers_named(project, group, layer_name)
     project.addMapLayer(layer, False)
-    group.insertLayer(0, layer)
+    _get_subgroup(group, RESULTS_GROUP_NAME).insertLayer(0, layer)
     return layer
 
 
@@ -338,10 +340,12 @@ def _refresh_error_layers(
             if result_set.errors:
                 result_set.write(project_path.parent / "{}.heights.xml".format(project_path.stem))
 
+        old_node = group.findLayer(layers[0].id())
+        parent = old_node.parent() if old_node is not None else group
         position = next(
             (
                 index
-                for index, child in enumerate(group.children())
+                for index, child in enumerate(parent.children())
                 if getattr(child, "layerId", lambda: None)() == layers[0].id()
             ),
             0,
@@ -350,7 +354,7 @@ def _refresh_error_layers(
             project.removeMapLayer(old.id())
         if new_layer is not None:
             project.addMapLayer(new_layer, False)
-            group.insertLayer(position, new_layer)
+            parent.insertLayer(position, new_layer)
 
 
 def run_dynadjust_import(
@@ -939,7 +943,14 @@ def _add_network_layers(
         if project.mapLayer(layer.id()) is None:
             _remove_layers_named(project, group, layer.name())
     group_layer_ids = {node.layerId() for node in group.findLayers()}
-    insert_position = 0
+    measurement_layer_ids = {layer.id() for layer in measurement_layers}
+    subgroup_names = {
+        layer.id(): MEASUREMENTS_GROUP_NAME for layer in measurement_layers
+    }
+    for layer in layers:
+        if layer is not station_layer and layer.id() not in measurement_layer_ids:
+            subgroup_names[layer.id()] = RESULTS_GROUP_NAME
+    insert_positions = {}
     for layer in layers:
         if editable and not layer.startEditing():
             raise RuntimeError(
@@ -948,15 +959,29 @@ def _add_network_layers(
         if project.mapLayer(layer.id()) is None:
             project.addMapLayer(layer, False)
         if layer.id() not in group_layer_ids:
+            subgroup_name = subgroup_names.get(layer.id())
+            target = (
+                _get_subgroup(group, subgroup_name)
+                if subgroup_name is not None
+                else group
+            )
             if editable:
-                group.addLayer(layer)
+                target.addLayer(layer)
             else:
                 # Result layers are placed in front of the existing layers.
-                group.insertLayer(insert_position, layer)
-                insert_position += 1
+                position = insert_positions.get(subgroup_name, 0)
+                target.insertLayer(position, layer)
+                insert_positions[subgroup_name] = position + 1
             group_layer_ids.add(layer.id())
 
     return layers, network.skipped_measurements
+
+
+def _get_subgroup(group, name: str):
+    subgroup = group.findGroup(name)
+    if subgroup is None or subgroup.parent() is not group:
+        subgroup = group.addGroup(name)
+    return subgroup
 
 
 def _remove_layers_named(project: QgsProject, group, name: str) -> None:

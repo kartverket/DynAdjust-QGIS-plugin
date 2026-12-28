@@ -501,7 +501,10 @@ def test_add_stn_msr_layers_creates_point_and_line_layers(tmp_path: Path, qgis_a
     group = project.layerTreeRoot().findGroup(measurement_file.stem)
     assert group is not None
     assert {node.layer() for node in group.findLayers()} == set(layers)
-
+    measurements_group = group.findGroup("Measurements")
+    assert measurements_group is not None
+    assert gps_layer in {node.layer() for node in measurements_group.findLayers()}
+    assert stations not in {node.layer() for node in measurements_group.findLayers()}
     xml_changed_station = ET.parse(measurement_file)
     xml_changed_station.find(".//DnaStation[Name='AAA']/StationCoord/XAxis").text = "11"
     xml_changed_station.find(".//DnaStation[Name='AAA']/StationCoord/YAxis").text = "21"
@@ -725,6 +728,11 @@ def test_refresh_adjustment_outlier_layer_replaces_or_removes_stale_data(
     AdjustmentResults(coordinates, ()).write(outliers_path)
     assert refresh_adjustment_outlier_layers(project_file, project)
     assert len(project.mapLayersByName("Outliers (network)")) == 1
+    results_group = group.findGroup("Results")
+    assert results_group is not None
+    assert [node.layer().name() for node in results_group.findLayers()] == [
+        "Outliers (network)"
+    ]
 
 
 def test_run_dynadjust_import_returns_project_used_to_load_export(

@@ -7,7 +7,7 @@ name=Dynadjust plugin
 description=Dialog plugin template
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
-version=0.39
+version=0.41
 author=Kartverket
 email=sveinung.himle@kartverket.no
 about=Very nice application made for all skills.
@@ -20,12 +20,15 @@ repository=Provide link to the code repository
 
 # Uncomment the following line and add your changelog:
 
-changelog=v0.37
+changelog=v0.41
+      - Measurement layers in a "Measurements" subgroup, results and errors in "Results"
+      - Added a-priori-stdev setting (default 1.0) to project settings
+      - Fixed missing msr.xml after adjustment (export-xml-msr-file on command line)
+      - Clear error when adjustment results are missing
+      - Settings dialog .ui works in both Qt5 and Qt6
       - Testing settings provblem
       - New encapsulate adjust command
       - Fixing setting sync
-      - Swap two buttons
-      - Reset button
       - Handling outliers
       - Adjustment to point observation
       - Symbols for point measure
@@ -36,27 +39,16 @@ changelog=v0.37
       - Refresh error layers after adjustment
       - Tests works locally
       - Fixed bugs with outliers
-      - Replace existing layers
       - Change label size
       - Shows pointsnames from Stations layer
       - Analysis, errors and outliers added to xml (#8)
       - Adjustment is implemented (#7)
       - Add layers into QGIS
-      - Endra katalog (#5)
-      - Change in GUI
       - Add resurces from services
-      - Test
-      - Testing
-      - Rebase
-      - Runs on release   
+      - Runs on release
       - Add condition to create release step in workflow
-      - Simplify zip command in workflow
-      - Enable zipping of dynadjustplugin for deployment
-      - Simplify zip creation in workflow
-      - Runs on dev
-      - Test
-      - publish dev
 
+      - Enable zipping of dynadjustplugin for deployment
 
 # Tags are comma separated with spaces allowed
 # tags=pyqgis
