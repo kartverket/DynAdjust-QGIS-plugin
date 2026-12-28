@@ -646,6 +646,44 @@ def test_adjusted_coordinate_marker_is_ringed_crosshair(qgis_app):
     ] == ["5", "3.5", "0.8"]
 
 
+def test_adjustment_measurement_layer_keeps_point_observations(qgis_app):
+    results = AdjustmentResults(
+        coordinates=(
+            AdjustedCoordinate(
+                "AAA", "CCC", 10.0, 20.0, 100.0, 101.0, 0.1, 0.2, 0.3
+            ),
+        ),
+        measurements=tuple(
+            AdjustedMeasurement(
+                measurement_type,
+                "AAA",
+                "",
+                "",
+                "",
+                "1.0",
+                "1.1",
+                0.1,
+                0.01,
+                0.01,
+                0.01,
+                1.0,
+                1.0,
+                False,
+            )
+            for measurement_type in ("P", "Q", "R")
+        ),
+    )
+
+    layer = AdjustmentResultLayerFactory.create_measurements(
+        results,
+        "Adjusted measurements",
+        QgsCoordinateReferenceSystem("EPSG:4326"),
+    )
+
+    assert layer.featureCount() == 3
+    assert {feature["type"] for feature in layer.getFeatures()} == {"P", "Q", "R"}
+
+
 def test_adjustment_results_replace_existing_station_coordinates(
     tmp_path: Path,
     qgis_app,
@@ -718,7 +756,7 @@ def test_refresh_adjustment_outlier_layer_replaces_or_removes_stale_data(
         AdjustedCoordinate("BBB", "CCC", 11, 21, 110, 111, 0.1, 0.2, 0.3),
     )
 
-    def measurement(value):
+    def measurement(value, outlier=True):
         return AdjustedMeasurement(
             "S",
             "AAA",
@@ -733,7 +771,7 @@ def test_refresh_adjustment_outlier_layer_replaces_or_removes_stale_data(
             0.1,
             1.0,
             1.0,
-            True,
+            outlier,
         )
 
     old_results = AdjustmentResults(coordinates, (measurement("old"),))
@@ -746,17 +784,21 @@ def test_refresh_adjustment_outlier_layer_replaces_or_removes_stale_data(
     project.addMapLayer(old_layer, False)
     group.addLayer(old_layer)
 
-    outliers_path = tmp_path / "network.outliers.xml"
-    AdjustmentResults(coordinates, (measurement("new"),)).write(outliers_path)
+    results_path = tmp_path / "network.results.xml"
+    AdjustmentResults(
+        coordinates, (measurement("new"), measurement("regular", False))
+    ).write(results_path)
     assert refresh_adjustment_outlier_layers(project_file, project)
 
     refreshed_layers = project.mapLayersByName("Outliers (network)")
     assert len(refreshed_layers) == 1
     refreshed_layer = refreshed_layers[0]
     assert refreshed_layer.id() != old_layer.id()
-    assert next(refreshed_layer.getFeatures())["measured"] == "new"
+    assert [
+        feature["measured"] for feature in refreshed_layer.getFeatures()
+    ] == ["new"]
 
-    AdjustmentResults(coordinates, ()).write(outliers_path)
+    AdjustmentResults(coordinates, ()).write(results_path)
     assert refresh_adjustment_outlier_layers(project_file, project)
     assert len(project.mapLayersByName("Outliers (network)")) == 1
     results_group = group.findGroup("Results")
@@ -764,6 +806,44 @@ def test_refresh_adjustment_outlier_layer_replaces_or_removes_stale_data(
     assert [node.layer().name() for node in results_group.findLayers()] == [
         "Outliers (network)"
     ]
+
+
+def test_refresh_adjustment_layers_syncs_adjusted_measurements_with_results_xml(
+    tmp_path: Path,
+    qgis_app,
+):
+    project = QgsProject()
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
+    project_file = tmp_path / "network.dnaproj"
+    coordinates = (
+        AdjustedCoordinate("AAA", "CCC", 10, 20, 100, 101, 0.1, 0.2, 0.3),
+        AdjustedCoordinate("BBB", "CCC", 11, 21, 110, 111, 0.1, 0.2, 0.3),
+    )
+
+    def results(value):
+        return AdjustmentResults(
+            coordinates,
+            (
+                AdjustedMeasurement(
+                    "S", "AAA", "BBB", "", "", value, value, 0.0, 0.1, 0.1, 0.1,
+                    1.0, 1.0, False,
+                ),
+            ),
+        )
+
+    old_layer = AdjustmentResultLayerFactory.create_measurements(
+        results("old"), "Adjusted measurements (network)", project.crs()
+    )
+    group = project.layerTreeRoot().insertGroup(0, "network")
+    project.addMapLayer(old_layer, False)
+    group.addLayer(old_layer)
+
+    results("new").write(tmp_path / "network.results.xml")
+    assert refresh_adjustment_outlier_layers(project_file, project)
+
+    layers = project.mapLayersByName("Adjusted measurements (network)")
+    assert len(layers) == 1
+    assert next(layers[0].getFeatures())["measured"] == "new"
 
 
 def test_run_dynadjust_import_returns_project_used_to_load_export(

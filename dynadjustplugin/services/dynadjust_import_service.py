@@ -189,15 +189,11 @@ def _results_xml_path(project_path: Path) -> Path:
     return project_path.parent / "{}.results.xml".format(project_path.stem)
 
 
-def _outliers_xml_path(project_path: Path) -> Path:
-    return project_path.parent / "{}.outliers.xml".format(project_path.stem)
-
-
 def write_adjustment_results(project_file: str | Path) -> Path:
     """Parse the ``.simult.adj`` listing and store its results as XML.
 
-    Writes ``<project>.results.xml`` with everything and
-    ``<project>.outliers.xml`` with only the outlier measurements.
+    Writes ``<project>.results.xml`` with all adjusted results, including
+    outlier flags.
     """
     project_path = Path(project_file).expanduser().resolve()
     listing = project_path.parent / "{}.simult.adj".format(project_path.stem)
@@ -206,10 +202,6 @@ def write_adjustment_results(project_file: str | Path) -> Path:
     results = parse_adjustment_listing(listing)
     xml_path = _results_xml_path(project_path)
     results.write(xml_path)
-    replace(
-        results,
-        measurements=tuple(item for item in results.measurements if item.outlier),
-    ).write(_outliers_xml_path(project_path))
     return xml_path
 
 
@@ -217,22 +209,64 @@ def refresh_adjustment_outlier_layers(
     project_file: str | Path,
     project: QgsProject,
 ) -> bool:
-    """Refresh the Outliers layer if it is already loaded in the project."""
+    """Refresh the loaded Outliers and Adjusted coordinates/measurements layers.
+
+    Returns False when none of these layers is loaded in the project.
+    """
     project_path = Path(project_file).expanduser().resolve()
     group = project.layerTreeRoot().findGroup(project_path.stem)
-    layer_name = "Outliers ({})".format(project_path.stem)
-    if group is None or not any(
-        node.layer() is not None and node.layer().name() == layer_name
+    if group is None:
+        return False
+    loaded = {
+        node.layer().name()
         for node in group.findLayers()
-    ):
+        if node.layer() is not None
+    }
+    outliers_name = "Outliers ({})".format(project_path.stem)
+    coordinates_name = "Adjusted coordinates ({})".format(project_path.stem)
+    measurements_name = "Adjusted measurements ({})".format(project_path.stem)
+    if not loaded & {outliers_name, coordinates_name, measurements_name}:
         return False
 
-    outliers = scale_results(
-        AdjustmentResults.read(_outliers_xml_path(project_path)),
-        read_a_priori_stdev(project_path),
-    )
-    _replace_adjustment_outlier_layer(project_path, project, outliers)
+    factor = read_a_priori_stdev(project_path)
+    if outliers_name in loaded:
+        results = scale_results(
+            AdjustmentResults.read(_results_xml_path(project_path)), factor
+        )
+        outliers = replace(
+            results,
+            measurements=tuple(
+                item for item in results.measurements if item.outlier
+            ),
+        )
+        _replace_adjustment_outlier_layer(project_path, project, outliers)
+    if loaded & {coordinates_name, measurements_name}:
+        results = scale_results(
+            AdjustmentResults.read(_results_xml_path(project_path)), factor
+        )
+        if coordinates_name in loaded:
+            _replace_results_layer(
+                project,
+                group,
+                AdjustmentResultLayerFactory.create_coordinates(
+                    results, coordinates_name, project.crs()
+                ),
+            )
+        if measurements_name in loaded:
+            _replace_results_layer(
+                project,
+                group,
+                AdjustmentResultLayerFactory.create_measurements(
+                    results, measurements_name, project.crs()
+                ),
+            )
     return True
+
+
+def _replace_results_layer(project: QgsProject, group, layer: QgsVectorLayer) -> None:
+    _remove_layers_named(project, group, layer.name())
+    project.addMapLayer(layer, False)
+    _get_subgroup(group, RESULTS_GROUP_NAME).insertLayer(0, layer)
 
 
 def _replace_adjustment_outlier_layer(

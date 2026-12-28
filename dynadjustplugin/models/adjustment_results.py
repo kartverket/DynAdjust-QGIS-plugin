@@ -109,18 +109,13 @@ def _from_attributes(record_type, element: ET.Element):
 
 
 def parse_adjustment_listing(path: str | Path) -> AdjustmentResults:
-    """Parse the adjusted measurements and coordinates of a ``.simult.adj`` file.
+    """Parse adjusted measurements, including P/Q/R point observations, and coordinates.
 
     Lines that do not match the expected layout are skipped.
     """
     lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
-    measurements = tuple(
-        record
-        for record in (
-            _parse_measurement(line)
-            for line in _section_lines(lines, _MEASUREMENTS_TITLE)
-        )
-        if record is not None
+    measurements = _parse_measurements(
+        _section_lines(lines, _MEASUREMENTS_TITLE)
     )
     coordinates = tuple(
         record
@@ -131,6 +126,24 @@ def parse_adjustment_listing(path: str | Path) -> AdjustmentResults:
         if record is not None
     )
     return AdjustmentResults(coordinates, measurements)
+
+
+def _parse_measurements(lines: list[str]) -> tuple[AdjustedMeasurement, ...]:
+    measurements = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.startswith("D "):
+            direction_set, consumed = _parse_direction_set(lines, index)
+            if direction_set is not None:
+                measurements.extend(direction_set)
+                index += consumed
+                continue
+        measurement = _parse_measurement(line)
+        if measurement is not None:
+            measurements.append(measurement)
+        index += 1
+    return tuple(measurements)
 
 
 def _section_lines(lines: list[str], title: str) -> list[str]:
@@ -182,6 +195,99 @@ def _parse_measurement(line: str) -> AdjustedMeasurement | None:
         line[2:22].strip(),
         line[22:42].strip(),
         line[42:62].strip(),
+        component,
+        " ".join(tokens[:half]),
+        " ".join(tokens[half:value_count]),
+        numbers[0],
+        numbers[1],
+        numbers[2],
+        numbers[3],
+        numbers[4],
+        numbers[5],
+        outlier,
+    )
+
+
+def _parse_direction_set(
+    lines: list[str], index: int
+) -> tuple[tuple[AdjustedMeasurement, ...], int] | None:
+    """Flatten a DynaML direction set into result XML measurement records."""
+    header = lines[index]
+    stations = (header[2:22].strip(), header[22:42].strip())
+    try:
+        observation_count = int(header[62:].strip())
+    except ValueError:
+        return None
+    if not all(stations) or observation_count < 0:
+        return None
+
+    measurements: list[AdjustedMeasurement] = [
+        AdjustedMeasurement(
+            "D",
+            stations[0],
+            stations[1],
+            "",
+            "",
+            "00 00 00.0000",
+            "00 00 00.0000",
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            False,
+        )
+    ]
+    consumed = 1
+    while len(measurements) - 1 < observation_count and index + consumed < len(lines):
+        line = lines[index + consumed]
+        station = line[42:62].strip()
+        measurement = _parse_measurement_values(
+            line,
+            "D",
+            stations[0],
+            station,
+            "",
+        )
+        if not station or measurement is None:
+            break
+        measurements.append(measurement)
+        consumed += 1
+    if len(measurements) - 1 != observation_count:
+        return None
+    return tuple(measurements), consumed
+
+
+def _parse_measurement_values(
+    line: str,
+    measurement_type: str,
+    station1: str,
+    station2: str,
+    station3: str,
+) -> AdjustedMeasurement | None:
+    tokens = line[62:].split()
+    outlier = bool(tokens) and tokens[-1] == "*"
+    if outlier:
+        tokens.pop()
+    if tokens and tokens[0] == "*":
+        tokens.pop(0)
+    component = ""
+    if tokens and tokens[0].isalpha():
+        component = tokens.pop(0)
+    value_count = len(tokens) - _TRAILING_NUMBERS
+    if value_count < 2 or value_count % 2:
+        return None
+    half = value_count // 2
+    try:
+        numbers = [_to_float(token) for token in tokens[value_count:]]
+    except ValueError:
+        return None
+    return AdjustedMeasurement(
+        measurement_type,
+        station1,
+        station2,
+        station3,
         component,
         " ".join(tokens[:half]),
         " ".join(tokens[half:value_count]),

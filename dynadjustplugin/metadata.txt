@@ -7,7 +7,7 @@ name=Dynadjust plugin
 description=Dialog plugin template
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
-version=0.42
+version=0.49
 author=Kartverket
 email=sveinung.himle@kartverket.no
 about=Very nice application made for all skills.
@@ -20,8 +20,9 @@ repository=Provide link to the code repository
 
 # Uncomment the following line and add your changelog:
 
-changelog=v0.42
+changelog=v0.49
       - a-priori-stdev scales sigmas and stddevs in adjustment result layers
+      - Adjusted coordinates/measurements layers are refreshed from results.xml after adjustment
       - Measurement layers in a "Measurements" subgroup, results and errors in "Results"
       - Added a-priori-stdev setting (default 1.0) to project settings
       - Fixed missing msr.xml after adjustment (export-xml-msr-file on command line)
@@ -45,8 +46,7 @@ changelog=v0.42
       - Analysis, errors and outliers added to xml (#8)
       - Adjustment is implemented (#7)
       - Add layers into QGIS
-      - Add resurces from services
-      - Runs on release
+      - Add resurces from services      
       - Add condition to create release step in workflow
       - Enable zipping of dynadjustplugin for deployment
 

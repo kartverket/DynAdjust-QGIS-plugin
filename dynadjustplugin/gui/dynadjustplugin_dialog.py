@@ -296,7 +296,7 @@ class dynadjustpluginDialog(QtWidgets.QDialog, FORM_CLASS):  # noqa: N801
             ).format(listing_error)
         if outlier_error:
             message += "\n\n" + self.tr(
-                "The Outliers layer could not be refreshed:\n{}"
+                "The result layers could not be refreshed:\n{}"
             ).format(outlier_error)
         if update_error:
             message += "\n\n" + self.tr(

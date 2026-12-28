@@ -79,10 +79,11 @@ class AdjustmentResultLayerFactory:
                 for target in targets
                 if origin is not None and target in points
             ]
-            if not lines:
+            if not lines and record.type not in {"P", "Q", "R"}:
                 continue
             feature = QgsFeature()
-            feature.setGeometry(QgsGeometry.fromMultiPolylineXY(lines))
+            if lines:
+                feature.setGeometry(QgsGeometry.fromMultiPolylineXY(lines))
             feature.setAttributes(
                 [
                     record.type,
