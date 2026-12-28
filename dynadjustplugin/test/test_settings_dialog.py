@@ -15,7 +15,7 @@ def test_load_project_xml_uses_form_layout_and_replaces_rows(tmp_path, qgis_app)
     dialog = SettingsDialog()
 
     dialog.load_project_xml(project_xml)
-    assert dialog.formLayout.rowCount() == 3
+    assert dialog.formLayout.rowCount() == 5
 
     project_xml.write_text(
         """<DnaProject source="project.dnaproj">
@@ -27,5 +27,5 @@ def test_load_project_xml_uses_form_layout_and_replaces_rows(tmp_path, qgis_app)
     )
     dialog.load_project_xml(project_xml)
 
-    assert dialog.formLayout.rowCount() == 2
+    assert dialog.formLayout.rowCount() == 4
     dialog.close()

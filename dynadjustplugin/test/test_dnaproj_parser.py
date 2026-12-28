@@ -149,13 +149,20 @@ def test_settings_service_saves_validated_values(tmp_path):
     service = ProjectSettingsService()
     project = service.load(project_xml)
     settings = project.section[0].setting
+    assert project.section[1].setting[0].name == "a-priori-stdev"
+    assert project.section[1].setting[0].value == "1.0"
 
     service.save(
         project,
         project_xml,
-        {id(settings[0]): "13", id(settings[1]): False},
+        {
+            id(settings[0]): "13",
+            id(settings[1]): False,
+            id(project.section[1].setting[0]): "2.5",
+        },
     )
 
     saved_root = ET.parse(project_xml).getroot()
     assert saved_root.findtext("./Section/Setting[@name='iterations']") == "13"
     assert saved_root.findtext("./Section/Setting[@name='enabled']") == "no"
+    assert saved_root.findtext("./Section/Setting[@name='a-priori-stdev']") == "2.5"
