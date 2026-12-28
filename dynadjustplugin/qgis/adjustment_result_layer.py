@@ -1,4 +1,5 @@
 from qgis.core import QgsFeature, QgsGeometry, QgsPointXY
+from qgis.PyQt.QtGui import QColor
 
 from dynadjustplugin.models.adjustment_results import AdjustmentResults
 from dynadjustplugin.models.coordinate_format import packed_dms_to_decimal_degrees
@@ -58,7 +59,12 @@ class AdjustmentResultLayerFactory:
         return layer
 
     @staticmethod
-    def create_measurements(results: AdjustmentResults, name: str, crs):
+    def create_measurements(
+        results: AdjustmentResults,
+        name: str,
+        crs,
+        outlier_style: bool = False,
+    ):
         # The listing stores latitude/longitude as packed DD.MMSSsssss.
         points = {
             record.station: QgsPointXY(
@@ -126,5 +132,12 @@ class AdjustmentResultLayerFactory:
             ],
             features,
         )
-        load_symbology(layer, "adjusted_measurements.qml")
+        if outlier_style:
+            load_symbology(layer, "measurements.qml")
+            renderer = layer.renderer()
+            for symbol in renderer.symbols():
+                symbol.setColor(QColor(220, 0, 0))
+                symbol.setWidth(0.8)
+        else:
+            load_symbology(layer, "adjusted_measurements.qml")
         return layer

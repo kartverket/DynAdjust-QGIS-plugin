@@ -276,7 +276,7 @@ def _replace_adjustment_outlier_layer(
 ) -> QgsVectorLayer:
     layer_name = "Outliers ({})".format(project_path.stem)
     layer = AdjustmentResultLayerFactory.create_measurements(
-        outliers, layer_name, project.crs()
+        outliers, layer_name, project.crs(), outlier_style=True
     )
 
     root = project.layerTreeRoot()
