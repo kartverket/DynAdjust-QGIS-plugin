@@ -37,6 +37,7 @@ from dynadjustplugin.qgis.station_xml_sync import (
     connect_station_xml_sync,
 )
 from dynadjustplugin.services.dynadjust_xml_service import DynAdjustXmlService
+from dynadjustplugin.services.a_priori_scaling import scale_network, scale_results
 
 
 def add_stn_msr_layers(
@@ -82,16 +83,24 @@ RESULTS_GROUP_NAME = "Results"
 
 
 def read_a_priori_stdev(project_file: str | Path) -> float:
-    """Return the project's ``a-priori-stdev`` setting (placeholder, unused)."""
-    for line in Path(project_file).read_text(encoding="utf-8").splitlines():
+    """Return the project's ``a-priori-stdev`` scale factor for result layers."""
+    project_path = Path(project_file)
+    if not project_path.is_file():
+        return DEFAULT_A_PRIORI_STDEV
+    for line in project_path.read_text(encoding="utf-8").splitlines():
         match = re.match(r"^\s*a-priori-stdev\s+(\S+)", line)
         if match is not None:
             try:
-                return float(match.group(1))
+                value = float(match.group(1))
             except ValueError as error:
                 raise ValueError(
                     "Invalid a-priori-stdev in project: {}".format(match.group(1))
                 ) from error
+            if not value > 0.0:
+                raise ValueError(
+                    "a-priori-stdev must be positive: {}".format(match.group(1))
+                )
+            return value
     return DEFAULT_A_PRIORI_STDEV
 
 
@@ -114,9 +123,12 @@ def add_adjustment_result_layers(
             "Missing: {}".format(", ".join(path.name for path in missing))
         )
 
-    network = DynAdjustXmlService().load_adjustment_results(
-        station_xml,
-        measurement_xml,
+    network = scale_network(
+        DynAdjustXmlService().load_adjustment_results(
+            station_xml,
+            measurement_xml,
+        ),
+        read_a_priori_stdev(project_path),
     )
     existing_station_layer = _find_station_layer(project, project_path.stem)
     result_layers, skipped = _add_network_layers(
@@ -148,7 +160,9 @@ def _add_results_xml_layers(
     results_path = _results_xml_path(project_path)
     if not results_path.is_file():
         return []
-    results = AdjustmentResults.read(results_path)
+    results = scale_results(
+        AdjustmentResults.read(results_path), read_a_priori_stdev(project_path)
+    )
 
     layers = [
         AdjustmentResultLayerFactory.create_coordinates(
@@ -213,7 +227,10 @@ def refresh_adjustment_outlier_layers(
     ):
         return False
 
-    outliers = AdjustmentResults.read(_outliers_xml_path(project_path))
+    outliers = scale_results(
+        AdjustmentResults.read(_outliers_xml_path(project_path)),
+        read_a_priori_stdev(project_path),
+    )
     _replace_adjustment_outlier_layer(project_path, project, outliers)
     return True
 
@@ -263,9 +280,12 @@ def update_stations_from_adjustment(
             "Adjustment results not found; run the adjustment first. "
             "Missing: {}".format(", ".join(path.name for path in missing))
         )
-    network = DynAdjustXmlService().load_adjustment_results(
-        station_xml,
-        measurement_xml,
+    network = scale_network(
+        DynAdjustXmlService().load_adjustment_results(
+            station_xml,
+            measurement_xml,
+        ),
+        read_a_priori_stdev(project_path),
     )
     StationLayerFactory.update_coordinates(station_layer, network.stations)
     _refresh_error_layers(project, project_path, network)

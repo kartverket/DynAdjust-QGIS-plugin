@@ -21,6 +21,12 @@ from dynadjustplugin.models.adjustment_results import (
     AdjustmentResults,
 )
 from dynadjustplugin.models.enums import MeasurementType
+from dynadjustplugin.models.network import (
+    MeasurementRecord,
+    NetworkData,
+    PointClusterRecord,
+)
+from dynadjustplugin.services.a_priori_scaling import scale_network
 from dynadjustplugin.qgis.adjustment_result_layer import (
     AdjustmentResultLayerFactory,
 )
@@ -37,6 +43,31 @@ from dynadjustplugin.services.dynadjust_import_service import (
     run_dynadjust_adjustment,
     run_dynadjust_import,
 )
+
+
+def test_a_priori_scaling_scales_stddev_linearly_and_variances_quadratically():
+    network = NetworkData(
+        stations=(),
+        measurements=(
+            MeasurementRecord(
+                "G",
+                "A",
+                "B",
+                {"stddev": "0.1", "gpsbaseline_sigmaxx": "0.01", "value": "5"},
+            ),
+        ),
+        point_clusters=(PointClusterRecord("A", {"sigmaxx": "1e-6", "x": "1"}),),
+    )
+
+    scaled = scale_network(network, 2.0)
+
+    assert scaled.measurements[0].attributes == {
+        "stddev": "0.2",
+        "gpsbaseline_sigmaxx": "0.04",
+        "value": "5",
+    }
+    assert scaled.point_clusters[0].attributes == {"sigmaxx": "4e-06", "x": "1"}
+    assert scale_network(network, 1.0) is network
 
 
 def test_read_a_priori_stdev_defaults_to_one(tmp_path):
